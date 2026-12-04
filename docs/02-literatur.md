@@ -23,6 +23,7 @@ kullanılır. Doğrulayan kişi ve tarih yazılır.
 | L11 | NIST ACVP sunucusu, ML-KEM test vektörleri (github.com/usnistgov/ACVP-Server) | Resmî test vektörleri | H1 doğrulaması | ✘ |
 | L12 | CPython, `Objects/longobject.c` | Python büyük tamsayı çarpımı (Karatsuba eşiği) | H3 yorumu | ✘ |
 | L13 | Tirthaji, Bharati Krishna, *Vedic Mathematics*, 1965 — "Urdhva Tiryagbhyam" (dikey-çapraz) çarpma | Basamak çarpımlarını katsayı gibi toplayıp elde ile birleştirme | Çıkış gözlemimizin (23², elde) bilinen karşılığı; elle çarpma da aynı ilkeye dayanır | ✘ |
+| L14 | Mosca, M., *Cybersecurity in an era with quantum computers: will we be ready?*, IEEE Security & Privacy 16(5), 2018 (ePrint 2015/1075) | Gizli kalma süresi + geçiş süresi > kuantum bilgisayara kalan süre akıl yürütmesi | Girişte geçişin neden şimdi gerektiğinin gerekçesi | ✘ |
 
 ## Bizim konumumuz (Aşama 1 sonunda kesinleşecek)
 
