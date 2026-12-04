@@ -460,4 +460,6 @@ National Institute of Standards and Technology. (2024). *Module-lattice-based ke
 
 National Institute of Standards and Technology. (t.y.). *ACVP-Server: ML-KEM test vectors* [Veri seti]. https://github.com/usnistgov/ACVP-Server
 
+Schönhage, A. (1982). Asymptotically fast algorithms for the numerical multiplication and division of polynomials with complex coefficients. J. Calmet (Ed.), *Computer Algebra (EUROCAM '82)* içinde (Lecture Notes in Computer Science, Cilt 144, s. 3–15). Springer.
+
 Shor, P. W. (1994). Algorithms for quantum computation: Discrete logarithms and factoring. *Proceedings 35th Annual Symposium on Foundations of Computer Science* içinde (s. 124–134). IEEE.
