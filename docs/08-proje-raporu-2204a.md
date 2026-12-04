@@ -34,61 +34,15 @@ Her hipotezin beklenen sayısal sonucu deneyden önce yazılmış, sonradan değ
 
 ## 2. Giriş
 
-### 2.1. Neden Yeni Bir Şifreleme Yöntemine İhtiyaç Var?
+Açık anahtarlı anahtar kurulumunda yaygın olarak kullanılan RSA ve eliptik eğri tabanlı yöntemlerin güvenliği, büyük tamsayıları çarpanlarına ayırma ve ayrık logaritma problemlerinin klasik bilgisayarlarda verimli biçimde çözülemediği varsayımına dayanmaktadır. Shor (1994), bu iki problemi kuantum bilgisayarda polinom zamanda çözen algoritmalar ortaya koymuştur. Bu nedenle büyük ölçekli kuantum bilgisayarların geliştirilmesi durumunda, güvenliği bu problemlere dayanan açık anahtarlı sistemlerin risk altına gireceği belirtilmektedir (NIST, 2024). Mosca (2018), bir verinin gizli kalması gereken süre ile sistemlerin yeni yöntemlere geçirilmesi için gereken sürenin toplamı, büyük ölçekli kuantum bilgisayarların ortaya çıkmasına kalan süreyi aşıyorsa bugün korunan verinin gelecekte açığa çıkabileceğini belirtmiş ve geçişin kuantum bilgisayarlar inşa edilmeden önce tamamlanması gerektiğini vurgulamıştır.
 
-İki tarafın daha önce hiç buluşmadan ortak bir gizli anahtar kurması, internetteki güvenli bağlantıların temelidir. Bir web sitesine bağlanırken, bir mesajlaşma uygulamasında yazışırken ya da e-Devlet'e girerken önce bu anahtar kurulur, sonra bütün veri bu anahtarla şifrelenir. Bugün bu iş için kullanılan RSA ve eliptik eğri yöntemlerinin güvenliği, büyük sayıları çarpanlarına ayırmanın ve ayrık logaritma hesaplamanın zorluğuna dayanır. Shor (1994), bu iki problemi kuantum bilgisayarda verimli biçimde çözen bir algoritma vermiştir. Yeterli büyüklükte bir kuantum bilgisayar henüz yoktur. Ancak bugün kaydedilen şifreli trafik ileride çözülebilir ("şimdi topla, sonra çöz"). Bu yüzden geçişin şimdiden yapılması gerekmektedir. Bu amaçla ABD Ulusal Standartlar ve Teknoloji Enstitüsü (NIST), Ağustos 2024'te ML-KEM anahtar kapsülleme standardını yayımlamıştır (NIST, 2024). ML-KEM, Kyber algoritmasından türetilmiştir (Bos ve ark., 2018). Güvenliği RSA'daki gibi çarpanlara ayırmaya değil, "gürültü eklenmiş" denklemlerden gizli sayıları bulmanın zorluğuna (modül üzerinde hatalarla öğrenme problemi) dayanır. Bu problemi kuantum bilgisayarda hızlı çözen bilinen bir yöntem yoktur.
+Bu tehdide karşı NIST, kuantum sonrası kriptografi standardizasyon sürecinin sonucunda Ağustos 2024'te ML-KEM anahtar kapsülleme mekanizmasını FIPS 203 olarak yayımlamıştır (NIST, 2024). ML-KEM, bu sürece sunulan CRYSTALS-Kyber algoritmasından türetilmiştir (Bos ve ark., 2018; NIST, 2024). Güvenliği, modül üzerinde hatalarla öğrenme (Module-LWE) probleminin zor olduğu varsayımına dayanmaktadır (NIST, 2024). Standart, güvenlik düzeyine göre üç parametre seti tanımlamaktadır (ML-KEM-512, ML-KEM-768 ve ML-KEM-1024); bu setler, polinom matrisinin boyutunu belirleyen k ve gizli katsayıların sınırını belirleyen η parametreleriyle birbirinden ayrılmaktadır (NIST, 2024).
 
-### 2.2. Polinom Nedir, Şifrelemede Ne İşe Yarar?
+ML-KEM'deki aritmetik, n = 256 ve q = 3329 olmak üzere R_q = ℤ_q[X]/(Xⁿ + 1) halkasındaki polinomlar üzerinde yürütülmektedir (NIST, 2024). Anahtar üretimi, kapsülleme ve kapsül açma işlemleri, k × k boyutlu bir polinom matrisinin polinom vektörleriyle çarpımını içermektedir. Bu çarpımlarda çarpanlardan biri, katsayıları merkezli binom dağılımından örneklenen ve [−η, η] aralığında kalan küçük katsayılı bir polinomdur. Standart, bu çarpımları Sayı Teorik Dönüşüm (NTT) ile gerçekleştirmekte ve NTT gösterimiyle çalışmanın polinom çarpımını belirgin biçimde hızlandırdığını belirtmektedir. Bu nedenle matris doğrudan NTT gösteriminde üretilmekte, anahtarlar da bu gösterimde saklanmaktadır. Bununla birlikte standart, belirtilen adımların yerine her girdi için doğru çıktıyı üreten, matematiksel olarak eşdeğer farklı bir yöntemin kullanılabileceğini kabul etmektedir (NIST, 2024).
 
-Polinom, bir sayı listesini tek bir nesne olarak yazmanın yoludur. Örneğin 3, 2 ve 5 sayılarından oluşan liste
+Bu çarpımı yapmanın bir başka yolu, Kronecker'e (1882) dayanan Kronecker ikamesidir. Bu yöntemde polinomun değişkeni yerine yeterince büyük bir taban (bilgisayarda 2^ℓ) konur. Böylece iki polinomun çarpımı tek bir büyük tamsayı çarpımına dönüşür ve sonuç ℓ bitlik dilimlere ayrılarak katsayılar geri okunur. Yöntem hızlı polinom çarpımında uzun süredir kullanılmakta (Schönhage, 1982) ve işaretli katsayılarla çalışan varyantları da bulunmaktadır (Harvey, 2009). Kuantum sonrası kriptografide Albrecht ve ark. (2019), Kyber'in akıllı kartlardaki RSA büyük tamsayı çarpıcısına uyarlanmış bir varyantını bu yöntemle gerçekleştirmiş ve katsayıların birbirine karışmaması için tabanın sağlaması gereken bir büyüklük sınırı vermiştir. Bos ve ark. (2022) aynı donanım hedefi için daha gelişmiş varyantlar önermiştir. Bu çalışmalar, NTT için özel donanımı bulunmayan ancak RSA için büyük tamsayı çarpıcısı taşıyan cihazlarda Kronecker ikamesinin bir seçenek olarak ele alındığını göstermektedir.
 
-  f(x) = 3 + 2x + 5x²
-
-biçiminde yazılır. Buradaki 3, 2 ve 5 sayılarına **katsayı** denir; x ise yalnızca katsayıların sırasını tutan bir yer imidir. Bu projede polinomlar bir fonksiyon çizmek için değil, **sayı paketleri** olarak kullanılır. ML-KEM'de her polinom 256 katsayılıdır, yani her biri 256 sayılık bir kutudur. Anahtarlar, şifreli metin ve şifrelenecek mesaj bu kutular hâlinde tutulur.
-
-ML-KEM'de üç tür polinom vardır ve katsayıları farklı yerlerden gelir:
-
-- **Herkese açık büyük polinomlar (A matrisi):** 32 baytlık rastgele bir "tohum" sayısından, standartta tanımlı bir karıştırma fonksiyonuyla (SHAKE128) üretilir. Katsayıları 0 ile 3328 arasındadır ve hepsi eşit olasılıkla çıkar. Tohum açık anahtarın içinde gönderilir; karşı taraf aynı tohumdan aynı polinomları üretir.
-- **Gizli küçük polinomlar (s, e, r):** Katsayıları yalnızca −3 ile +3 (ML-KEM-768 ve ML-KEM-1024'te −2 ile +2) arasındadır. Bir katsayı, η kez atılan iki ayrı yazı-tura dizisindeki tura sayılarının farkıdır. Örneğin η = 2 için birinci dizide 2, ikincisinde 1 tura gelirse katsayı 2 − 1 = +1 olur. Bu yüzden 0 en sık, ±2 en seyrek çıkan değerdir (olasılıklar sırasıyla 6/16, 4/16 ve 1/16).
-- **Mesaj polinomu:** Gönderilecek 32 baytlık (256 bitlik) sırrın her biti bir katsayıya yerleştirilir. Bit 0 ise katsayı 0, bit 1 ise 1665 (3329'un yaklaşık yarısı) olur.
-
-Bütün hesaplar **3329'a göre kalan** ile yapılır. Bu, saat aritmetiğine benzer: 12 saatlik saatte 10 + 5 = 3 olduğu gibi, burada da 3328 + 2 = 1 olur. Aynı mantıkla 3328 sayısı "0'dan bir eksik" yani **−1** olarak da yazılabilir. Projenin temel fikri buna dayanır: katsayılar 0 ile 3328 arasında değil, **sıfırın çevresinde** −1664 ile +1664 arasında yazıldığında (**merkezlenmiş gösterim**) sayıların büyüklüğü yarıya iner.
-
-İkinci kural, polinomun 256 katsayıyla sınırlı kalmasını sağlar: x²⁵⁶ yerine **−1** yazılır. Yani kutunun sonundan taşan bir terim, işareti değişerek başa döner. Küçük bir örnekle, 4 katsayılı polinomlarda x⁴ = −1 alınsın:
-
-  (1 + 2x + 3x³) · (2 + x) = 2 + 5x + 2x² + 6x³ + **3x⁴**
-
-Son terimdeki x⁴ yerine −1 yazılınca 3x⁴ = −3 olur ve başa eklenir: sonuç **−1 + 5x + 2x² + 6x³** bulunur. ML-KEM'de aynı işlem 256 katsayıyla yapılır.
-
-### 2.3. Polinom Çarpımı Nasıl Yapılır ve Neden Önemlidir?
-
-İki polinomu çarpmak için birinin her katsayısı diğerinin her katsayısıyla çarpılır ve aynı kuvvete düşenler toplanır (okul yöntemi):
-
-  (2x + 3) · (4x + 1) = 8x² + 2x + 12x + 3 = **8x² + 14x + 3**
-
-Burada 2·2 = 4 çarpma yapılmıştır. 256 katsayılı iki polinom için bu sayı 256 · 256 = **65.536** çarpmadır. Bir ML-KEM-768 anahtar kurulumunda bu çarpımlardan onlarcası yapılır. Örneğin herkese açık 3×3'lük polinom tablosu, 3 polinomluk gizli vektörle çarpılırken tek başına 9 polinom çarpımı gerekir. Bu nedenle polinom çarpımı yöntemin en sık tekrarlanan işlemidir. Standart bu çarpımı Sayı Teorik Dönüşüm (NTT) adı verilen bir dönüşümle hızlandırır ve açık anahtarı doğrudan bu dönüşmüş biçimde saklar.
-
-### 2.4. Çıkış Noktası: Sayılar Aslında Polinomdur
-
-Bu projenin çıkış noktası ilkokuldan bilinen bir gözlemdir: onluk sistemde yazılan her sayı, x = 10 konmuş bir polinomdur. 23 = 2·10 + 3 ve 41 = 4·10 + 1 olduğundan, 2.3'teki çarpım x = 10'da bir sayı çarpımına dönüşür:
-
-  23 · 41 = (2x + 3)(4x + 1), x = 10 için = 8·100 + 14·10 + 3 = **943**
-
-Ancak 943 sayısına bakarak 8, 14 ve 3 katsayıları geri okunamaz. Ortadaki katsayı (14) 10'dan büyük olduğu için onlar basamağından yüzler basamağına **elde** taşınmış, katsayılar birbirine karışmıştır. Aynı çarpım x = 100 için yapılırsa durum değişir:
-
-  203 · 401 = **8|14|03** = 81.403
-
-Bu kez her katsayı iki basamaklık kendi "kutusuna" sığar ve sayı ikişer basamaklık gruplara ayrılınca 8, 14, 3 katsayıları doğrudan okunur. Buradan projenin sorusu doğmuştur: *Taban en az ne kadar büyük seçilmelidir ki hiç elde oluşmasın ve katsayılar sayının içinden doğrudan okunabilsin?* İki basamaklı sayıların karesinde en büyük katsayı 2·9·9 = 162 olduğundan cevap 163'tür.
-
-Negatif katsayılar da aynı yolla çalışır ve tabanı küçültür. 19 sayısı 1·10 + 9 yerine 2·10 − 1 olarak yazılabilir. O zaman 19² = (2x − 1)² = 4x² − 4x + 1 olur ve x = 10 için 400 − 40 + 1 = 361 bulunur. Katsayılar 0…9 yerine −5…+4 aralığında tutulduğunda, aynı işi yapmak için daha küçük kutular yeter. Bu, 2.2'deki merkezlenmiş gösterimin küçük ölçekli hâlidir.
-
-Bu sorunun genel hâli, polinom çarpımını tek bir büyük tamsayı çarpımına indirgeyen ve Kronecker'e (1882) dayanan **Kronecker ikamesidir**. x yerine yeterince büyük bir sayı (bilgisayarda 2^ℓ) konur, iki tamsayı çarpılır ve sonuç ℓ bitlik dilimlere ayrılarak katsayılar geri okunur. Bilgisayar büyük tamsayıları çok hızlı çarpabildiği için 65.536 küçük çarpma yerine tek bir büyük çarpma yapılmış olur. Gözlemimizin bu yöntemin özel bir hâli olduğu, literatür taraması sırasında öğrenilmiştir.
-
-### 2.5. Literatürdeki Yeri
-
-Kronecker ikamesi hızlı polinom çarpımı alanında uzun süredir incelenmektedir (Harvey, 2009). Kuantum sonrası kriptografide Albrecht ve ark. (2019), Kyber'ı akıllı kartlardaki RSA büyük tamsayı çarpıcısı üzerinde çalıştırmak için bu yöntemi kullanmış ve katsayıların karışmaması için gereken genişliği belirlemiştir; Bos ve ark. (2022) aynı donanım hedefi için daha gelişmiş varyantlar önermiştir. Dolayısıyla işaretli (merkezlenmiş) Kronecker ikamesi ve en kötü durum sınırı literatürde bilinmektedir; bu proje yeni bir şifreleme algoritması ya da yeni bir çarpma yöntemi önermemektedir.
-
-Projenin literatüre göre konumu şudur: (i) FIPS 203'ün kesinleşmiş parametreleri için gereken genişlik, en küçük olduğunu gösteren açık bir örnekle birlikte ispatlanmış; (ii) en kötü durum sınırı ile ML-KEM'in gerçek katsayı dağılımlarında görülen tipik durum arasındaki fark bir olasılık modeliyle hesaplanıp deneyle sınanmış; (iii) bu farkın "denemelerde yetiyor" diyerek daha dar genişlik seçmeyi neden sakıncalı kıldığı gösterilmiş; (iv) hızlanmanın hangi adımdan geldiği ve neden bütüne yansımadığı ayrıştırılmıştır. ML-KEM'de çarpanlardan biri her zaman küçük katsayılıdır (gizli vektörün katsayıları −3 ile +3 arasındadır); çalışma bu özellikten yararlanmaktadır.
+Çalışmanın çıkış noktası, onluk sistemde yazılan sayıların x = 10 için değerlendirilmiş polinomlar olduğu gözlemi ve katsayıların elde oluşmadan geri okunabilmesi için tabanın en az ne kadar büyük olması gerektiği sorusudur. Bu sorunun Kronecker ikamesindeki taban seçiminin özel bir hâli olduğu, literatür taraması sırasında belirlenmiştir. Bu proje kapsamında aynı soru, FIPS 203'te kesinleşen parametreler için ele alınmıştır. ML-KEM'de çarpanlardan birinin her zaman küçük katsayılı olmasından ve katsayıların sıfırın çevresinde (merkezlenmiş) gösterilebilmesinden yararlanılarak gereken en küçük genişliğin ispatlanması amaçlanmıştır. Ayrıca rastgele girdilerde görülen tipik durum ile en kötü durum arasındaki farkın bir olasılık modeliyle hesaplanıp deneyle sınanması, genişliğin ispatlanan sınırın altında seçilmesinin sonuçlarının incelenmesi ve daha dar paketlemenin sağladığı hızlanmanın ML-KEM'in tamamına ne ölçüde yansıdığının belirlenmesi hedeflenmiştir. Yöntem, PQC-Drop adlı bir dosya aktarım prototipinde de kullanılmıştır.
 
 ## 3. Yöntem
 
