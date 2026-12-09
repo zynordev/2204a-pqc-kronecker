@@ -1,6 +1,6 @@
 # Deney 05 · Yerel döngüde HTTP ve PQC-Drop akışı
 
-Aynı 16.384 baytlık içerik, tek bilgisayarın yerel döngü arayüzünde TCP soketleriyle aktarıldı. Sayım, deney betiğinin kaydettiği uygulama baytları üzerindedir. PQC-Drop sütunu, prototipin ML-KEM-768 ve AES-GCM kullanan deney akışına aittir. Bütün prototipin ağ üzerinden bağımsız ölçümünü temsil etmez.
+Aynı 16.384 baytlık içerik, tek bilgisayarın yerel döngü arayüzünde TCP soketleriyle aktarıldı. Sayım, deney betiğinin kaydettiği uygulama baytlarını kapsar. PQC-Drop deney akışında ML-KEM-768 ve AES-GCM kullanıldı. Sunucunun iki baytlık `OK` yanıtı kayda alınmadığı için sayıma dahil edilmedi.
 
 | Ölçüt | Şifresiz HTTP | PQC-Drop deney akışı |
 |---|---:|---:|

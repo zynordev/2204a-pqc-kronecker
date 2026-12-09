@@ -363,9 +363,9 @@ Tablo 10'un son iki satırı ikinci bir darboğazı göstermektedir: tamsayıda 
 | ℓ | Eşik | Gerçek dağılımdan 700 vektör (en büyük norm 282) | Yapay normlu 800 vektör |
 |:---:|:---:|---|---|
 | 18 | 79 | hepsi bozuldu | hepsi bozuldu |
-| 19 | 158 | hepsi bozuldu | eşiğin üstündekiler bozuldu |
-| 20 | 316 | hiçbiri bozulmadı | eşiğin üstündekiler bozuldu |
-| 21 | 631 | hiçbiri bozulmadı | eşiğin üstündekiler bozuldu |
+| 19 | 158 | hepsi bozuldu | eşiğe ulaşanlar bozuldu |
+| 20 | 316 | hiçbiri bozulmadı | eşiğe ulaşanlar bozuldu |
+| 21 | 631 | hiçbiri bozulmadı | eşiğe ulaşanlar bozuldu |
 | 22 | 1261 (ulaşılamaz: en fazla 768) | hiçbiri bozulmadı | hiçbiri bozulmadı |
 
 1500 vektör ve beş genişlik için yapılan 7500 karşılaştırmanın hiçbirinde ölçülen sonuç teorik eşikten ayrılmamıştır; bozulma, normun eşiğe ulaştığı noktada başlayan bir basamak biçimindedir (Şekil 6). 150 ML-KEM-512 anahtarında, sıkıştırmadan geçebilen girdiyle 20 bit için aynı eşik (316) yine sıfır uyumsuzlukla gözlenmiştir: 75 gerçek anahtarın hiçbiri bozulmamış (en büyük norm 270), yapay olarak büyütülen anahtarlardan eşiği aşanların tamamı bozulmuştur.
@@ -390,7 +390,7 @@ E5’te aynı 16.384 baytlık içerik, tek bilgisayarın yerel döngü arayüzü
 | Açık metin araması | bulundu | bulunamadı |
 | Bayt entropisi (en çok 8) | 4,130 | 7,992 |
 
-Entropi yalnızca kaydedilen baytların dağılımını özetler.
+Entropi kaydedilen baytların dağılımını özetler. Raspberry Pi ile dizüstü arasında bağımsız paket yakalama yapılmamıştır.
 
 ### 4.6. ESP32’de 32 Bitlik Toplayıcıyla Polinom Çarpımı (E6)
 

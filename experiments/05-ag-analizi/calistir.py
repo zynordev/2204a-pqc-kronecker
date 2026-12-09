@@ -1,7 +1,7 @@
 """HTTP ve PQC-Drop deney akışlarını yerel döngüde karşılaştırır.
 
-Sayımlar uygulamanın gönderdiği ve aldığı baytlardan alınır. İsteğe bağlı PCAP
-dışa aktarımı için Ethernet/IP/TCP başlıkları sonradan oluşturulur.
+Sayımlar uygulamanın kaydettiği baytlardan alınır. PCAP dosyalarındaki
+Ethernet/IP/TCP başlıkları sonradan oluşturulur.
 """
 
 import argparse
@@ -137,7 +137,7 @@ def calistir_gercek_http(payload: bytes, pcap: PCAPWriter) -> tuple[int, bytes, 
 
 
 # -------------------------------------------------------------
-# 3. Gerçek PQC-Drop Soket Aktarımı (Port 8766)
+# 2. PQC-Drop Deney Akışı (Port 8766)
 # -------------------------------------------------------------
 def calistir_gercek_pqcdrop(payload: bytes, pcap: PCAPWriter) -> tuple[int, bytes, float]:
     p = PARAMETRELER["ML-KEM-768"]
