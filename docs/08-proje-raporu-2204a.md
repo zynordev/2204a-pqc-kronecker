@@ -2,13 +2,13 @@
 
 **Proje Ana Alanı:** Yazılım
 **Proje Tematik Alanı:** Siber Güvenlik
-**Proje Adı (Başlığı):** Kuantum Sonrası Şifrelemede Eldesiz Çarpma: ML-KEM Polinom Çarpımı İçin Merkezlenmiş Kronecker İkamesinde Gereken Bit Genişliğinin İspatı ve Deneysel Sınanması
+**Proje Adı (Başlığı):** ML-KEM Polinom Çarpımında Merkezlenmiş Kronecker İkamesi İçin Bit Genişliği Sınırının İspatı ve Deneysel Sınanması
 
 ---
 
 ## Özet
 
-Bugün internette anahtar değişimini koruyan yöntemler, yeterince büyük bir kuantum bilgisayarla kırılabilecektir. Bu tehdide karşı 2024'te standartlaştırılan ML-KEM (FIPS 203) yönteminin en sık yaptığı işlem, 256 katsayılı polinomların çarpımıdır. Bu çalışmada bu çarpım, polinomun bütün katsayılarını tek bir büyük tamsayıya yerleştirip tek seferde çarpan Kronecker ikamesiyle yapılmış ve şu soru araştırılmıştır: Sonuç bozulmadan, her katsayıya en az kaç bit ayrılmalıdır? Katsayılar sıfırın çevresinde gösterildiğinde gereken genişliğin ℓ = bitlen(n·A·η) + 1 olduğu ispatlanmış; bu değer ML-KEM-512 için 22, diğer parametre setleri için 21 bittir ve bir bit eksiği kesin hata verir. Sekiz farklı uygulama, standardın resmî test vektörlerinden ve 10.000 rastgele örnekten hatasız geçmiştir. Rastgele girdilerde hata olasılığını öngören model 200.000 denemeyle sınanmış; hatanın seyrek olduğu bölgede ölçümlerin %95 güven aralığı içinde kalmış, hatanın sık olduğu bölgede ise oranı en çok 1,6 puan fazla tahmin etmiştir. Büyük tamsayı çarpımı 32 bitlik yalın paketlemeye göre 2,05 kat hızlanmış; buna karşın ML-KEM'in tamamında standart yöntem %12–63 daha hızlı kalmıştır. Genişlik ispatlanan sınırın altına indirildiğinde, çarpımın bozulup bozulmamasının gizli anahtarın büyüklüğüne bağlı hâle geldiği gösterilmiştir. Yöntem, PQC-Drop adlı dosya aktarım prototipinde kullanılmış; çarpımın iki biçimi ayrıca bir ESP32 kartında ölçülmüştür. Çalışma, bit genişliğinin deneme sonuçlarına göre değil ispata göre seçilmesi gerektiğini ve tek bir adımdaki hızlanmanın bütüne aynen yansımadığını ortaya koymaktadır.
+İnternette anahtar kurulumunda kullanılan RSA ve eliptik eğri tabanlı yöntemler, yeterince büyük bir kuantum bilgisayarla kırılabilir. Bu tehdide karşı standartlaştırılan ML-KEM’de (FIPS 203) temel işlemlerden biri, 256 katsayılı polinomların çarpımıdır. Bu çalışmada, iki polinomu büyük tamsayılara paketleyip tek çarpımla işleyen Kronecker ikamesi incelenmiştir. Katsayılar sıfırın çevresinde gösterildiğinde çarpım katsayılarını doğru geri okumak için gereken en küçük genişliğin ℓ = bitlen(n·A·η) + 1 olduğu ispatlanmıştır. Tek polinom çarpımı için bu sınır ML-KEM-512’de 22, diğer iki parametre setinde 21 bittir. Bir bit eksildiğinde hataya yol açan bir örnek verilmiştir. Sekiz uygulama varyantı, resmî test vektörlerinden ve 10.000 rastgele örnekten hatasız geçmiştir. Olasılık modeli 200.000 denemeyle sınanmıştır. Model, seyrek hataların ölçüldüğü sekiz noktada %95 güven aralığında kalmış, sık hataların ölçüldüğü altı noktada ise oranı en çok 1,6 yüzde puan fazla tahmin etmiştir. Saf tamsayı çarpımı deneyinde 8192 bitten 5632 bite inildiğinde çarpım 2,05 kat hızlanmıştır. Python’da paketleme ve açma maliyetleri bu kazancın tek polinom çarpımına aynı oranda yansımasını engellemiş, uçtan uca ML-KEM işlemlerinde ise standart NTT yolu daha hızlı kalmıştır. Özel seçilmiş bir girdide 18–19 bit, gerçek dağılımdan örneklenen 700 gizli vektörün tümünde yanlış sonuç vermiştir. 20 bitte hata yalnızca normu eşiğe ulaşan vektörlerde görülmüştür. Bu sonuç, sınırın altında doğruluğun gizli vektöre bağlı olduğunu gösterir. Bulgular, genişliğin ispatla seçilmesi ve performansın işlem bütünü üzerinden ölçülmesi gerektiğini göstermektedir.
 
 **Anahtar kelimeler:** kuantum sonrası kriptografi, ML-KEM, Kronecker ikamesi, polinom çarpımı, taşma sınırı
 
@@ -36,13 +36,21 @@ Her hipotezin beklenen sayısal sonucu deneyden önce yazılmış, sonradan değ
 
 Açık anahtarlı anahtar kurulumunda yaygın olarak kullanılan RSA ve eliptik eğri tabanlı yöntemlerin güvenliği, büyük tamsayıları çarpanlarına ayırma ve ayrık logaritma problemlerinin klasik bilgisayarlarda verimli biçimde çözülemediği varsayımına dayanmaktadır. Shor (1994), bu iki problemi kuantum bilgisayarda polinom zamanda çözen algoritmalar ortaya koymuştur. Bu nedenle büyük ölçekli kuantum bilgisayarların geliştirilmesi durumunda, güvenliği bu problemlere dayanan açık anahtarlı sistemlerin risk altına gireceği belirtilmektedir (NIST, 2024). Mosca (2018), bir verinin gizli kalması gereken süre ile sistemlerin yeni yöntemlere geçirilmesi için gereken sürenin toplamı, büyük ölçekli kuantum bilgisayarların ortaya çıkmasına kalan süreyi aşıyorsa bugün korunan verinin gelecekte açığa çıkabileceğini belirtmiş ve geçişin kuantum bilgisayarlar inşa edilmeden önce tamamlanması gerektiğini vurgulamıştır.
 
-Bu tehdide karşı NIST, kuantum sonrası kriptografi standardizasyon sürecinin sonucunda Ağustos 2024'te ML-KEM anahtar kapsülleme mekanizmasını FIPS 203 olarak yayımlamıştır (NIST, 2024). ML-KEM, bu sürece sunulan CRYSTALS-Kyber algoritmasından türetilmiştir (Bos ve ark., 2018; NIST, 2024). Güvenliği, modül üzerinde hatalarla öğrenme (Module-LWE) probleminin zor olduğu varsayımına dayanmaktadır (NIST, 2024). Standart, güvenlik düzeyine göre üç parametre seti tanımlamaktadır (ML-KEM-512, ML-KEM-768 ve ML-KEM-1024); bu setler, polinom matrisinin boyutunu belirleyen k ve gizli katsayıların sınırını belirleyen η parametreleriyle birbirinden ayrılmaktadır (NIST, 2024).
+Bu tehdide karşı NIST, kuantum sonrası kriptografi standardizasyon sürecinin sonucunda Ağustos 2024'te ML-KEM anahtar kapsülleme mekanizmasını FIPS 203 olarak yayımlamıştır (NIST, 2024). ML-KEM, bu sürece sunulan CRYSTALS-Kyber algoritmasından türetilmiştir (Bos ve ark., 2018; NIST, 2024). Güvenliği, modül üzerinde hatalarla öğrenme (Module-LWE) probleminin zor olduğu varsayımına dayanmaktadır (Langlois ve Stehlé, 2015; NIST, 2024). Standart, güvenlik düzeyine göre üç parametre seti tanımlamaktadır (ML-KEM-512, ML-KEM-768 ve ML-KEM-1024); bu setler, polinom matrisinin boyutunu belirleyen k ve gizli katsayıların sınırını belirleyen η parametreleriyle birbirinden ayrılmaktadır (NIST, 2024).
 
-ML-KEM'deki aritmetik, n = 256 ve q = 3329 olmak üzere R_q = ℤ_q[X]/(Xⁿ + 1) halkasındaki polinomlar üzerinde yürütülmektedir (NIST, 2024). Anahtar üretimi, kapsülleme ve kapsül açma işlemleri, k × k boyutlu bir polinom matrisinin polinom vektörleriyle çarpımını içermektedir. Bu çarpımlarda çarpanlardan biri, katsayıları merkezli binom dağılımından örneklenen ve [−η, η] aralığında kalan küçük katsayılı bir polinomdur. Standart, bu çarpımları Sayı Teorik Dönüşüm (NTT) ile gerçekleştirmekte ve NTT gösterimiyle çalışmanın polinom çarpımını belirgin biçimde hızlandırdığını belirtmektedir. Bu nedenle matris doğrudan NTT gösteriminde üretilmekte, anahtarlar da bu gösterimde saklanmaktadır. Bununla birlikte standart, belirtilen adımların yerine her girdi için doğru çıktıyı üreten, matematiksel olarak eşdeğer farklı bir yöntemin kullanılabileceğini kabul etmektedir (NIST, 2024).
+ML-KEM'deki aritmetik, n = 256 ve q = 3329 olmak üzere R_q = ℤ_q[X]/(Xⁿ + 1) halkasındaki polinomlar üzerinde yürütülmektedir (NIST, 2024). Anahtar üretimi, kapsülleme ve kapsül açma işlemleri, k × k boyutlu bir polinom matrisinin polinom vektörleriyle çarpımını içermektedir. Bu çarpımlarda çarpanlardan biri, katsayıları merkezli binom dağılımından örneklenen ve [−η, η] aralığında kalan küçük katsayılı bir polinomdur. Standart, bu çarpımları Sayı Teorik Dönüşüm (NTT) ile gerçekleştirmekte (sonlu cisimde hızlı Fourier dönüşümü için bkz. Pollard, 1971) ve NTT gösterimiyle çalışmanın polinom çarpımını belirgin biçimde hızlandırdığını belirtmektedir. Bu nedenle matris doğrudan NTT gösteriminde üretilmekte, anahtarlar da bu gösterimde saklanmaktadır. Bununla birlikte standart, belirtilen adımların yerine her girdi için doğru çıktıyı üreten, matematiksel olarak eşdeğer farklı bir yöntemin kullanılabileceğini kabul etmektedir (NIST, 2024).
 
 Bu çarpımı yapmanın bir başka yolu, Kronecker'e (1882) dayanan Kronecker ikamesidir. Bu yöntemde polinomun değişkeni yerine yeterince büyük bir taban (bilgisayarda 2^ℓ) konur. Böylece iki polinomun çarpımı tek bir büyük tamsayı çarpımına dönüşür ve sonuç ℓ bitlik dilimlere ayrılarak katsayılar geri okunur. Yöntem hızlı polinom çarpımında uzun süredir kullanılmakta (Schönhage, 1982) ve işaretli katsayılarla çalışan varyantları da bulunmaktadır (Harvey, 2009). Kuantum sonrası kriptografide Albrecht ve ark. (2019), Kyber'in akıllı kartlardaki RSA büyük tamsayı çarpıcısına uyarlanmış bir varyantını bu yöntemle gerçekleştirmiş ve katsayıların birbirine karışmaması için tabanın sağlaması gereken bir büyüklük sınırı vermiştir. Bos ve ark. (2022) aynı donanım hedefi için daha gelişmiş varyantlar önermiştir. Bu çalışmalar, NTT için özel donanımı bulunmayan ancak RSA için büyük tamsayı çarpıcısı taşıyan cihazlarda Kronecker ikamesinin bir seçenek olarak ele alındığını göstermektedir.
 
-Çalışmanın çıkış noktası, onluk sistemde yazılan sayıların x = 10 için değerlendirilmiş polinomlar olduğu gözlemi ve katsayıların elde oluşmadan geri okunabilmesi için tabanın en az ne kadar büyük olması gerektiği sorusudur. Bu sorunun Kronecker ikamesindeki taban seçiminin özel bir hâli olduğu, literatür taraması sırasında belirlenmiştir. Bu proje kapsamında aynı soru, FIPS 203'te kesinleşen parametreler için ele alınmıştır. ML-KEM'de çarpanlardan birinin her zaman küçük katsayılı olmasından ve katsayıların sıfırın çevresinde (merkezlenmiş) gösterilebilmesinden yararlanılarak gereken en küçük genişliğin ispatlanması amaçlanmıştır. Ayrıca rastgele girdilerde görülen tipik durum ile en kötü durum arasındaki farkın bir olasılık modeliyle hesaplanıp deneyle sınanması, genişliğin ispatlanan sınırın altında seçilmesinin sonuçlarının incelenmesi ve daha dar paketlemenin sağladığı hızlanmanın ML-KEM'in tamamına ne ölçüde yansıdığının belirlenmesi hedeflenmiştir. Yöntem, PQC-Drop adlı bir dosya aktarım prototipinde de kullanılmıştır.
+Çalışmanın çıkış noktası, onluk sistemdeki bir sayı çarpımının polinom çarpımı olarak okunabilmesidir. Örneğin x = 10 için 12 = x + 2 ve 13 = x + 3 olduğundan (x + 2)(x + 3) = x² + 5x + 6 ifadesi 156’yı verir. 1, 5 ve 6 katsayılarının her biri 10’dan küçük olduğu için basamaklardan doğrudan okunur. Bir katsayı tabana ulaşırsa elde bir sonraki basamağa geçer ve katsayılar doğrudan okunamaz. Bu gözlem, Kronecker ikamesinde taban seçimi sorusuna götürür.
+
+### Bu çalışmanın katkıları
+
+- Albrecht ve ark. (2019) katsayıların karışmasını önleyen bir yeterlilik koşulu vermiştir. Bu çalışmada FIPS 203 parametreleriyle tek polinom çarpımı için merkezlenmiş bit genişliği sınırının yeterliliği ispatlanmış ve bir bit eksiğinde yanlış sonuç veren bir karşı örnekle sınırın gerekliliği gösterilmiştir.
+- Tipik durum ile en kötü durum arasındaki yaklaşık 4–5 bitlik farkı açıklamak için bir olasılık modeli kullanılmıştır. Model, on deney serisinde toplam 200.000 rastgele denemeyle sınanmış ve Tablo 6’da güven aralığıyla karşılaştırılabilen 14 ölçüm noktası raporlanmıştır.
+- İspatlanan sınırın altında çarpım hatasının gizli vektörün ‖s‖₁ normuna bağlı bir eşikle ortaya çıktığı 7500 karşılaştırmada incelenmiştir. Ölçülen sonuçlar bu karşılaştırmaların tamamında teorik eşikle uyuşmuştur.
+
+Ayrıca paketlemenin sağladığı hız kazancı hem tek polinom çarpımında hem de uçtan uca ML-KEM işlemlerinde ölçülmüş ve yöntem PQC-Drop dosya aktarım prototipinde kullanılmıştır.
 
 ## 3. Yöntem
 
@@ -66,13 +74,13 @@ Bir çarpım katsayısının en fazla ne kadar büyüyebileceği sade bir akıl 
 
 ### 3.2. Matematiksel Çerçeve
 
-Bu bölüm, 2.4'teki "taban ne kadar büyük olmalı?" sorusunun ve 3.1'deki akıl yürütmenin matematiksel yazımıdır. Sonuçları 3.3'te sade bir dille özetlenmiştir.
+Bu bölüm, Giriş’teki taban seçimi örneğini işaretli katsayılara uygular ve 3.1’deki üst sınırı ispatlar. Sonuçlar 3.3’te karşılaştırılmıştır.
 
 n = 256, q = 3329 alınmıştır. Katsayılar merkezlenmiş biçimde, yani {−1664, …, 1664} aralığında tutulur; A = (q − 1)/2 = 1664'tür. Küçük polinomun katsayıları s_j ∈ [−η, η] aralığındadır (ML-KEM-512'de η = 3, ML-KEM-768 ve ML-KEM-1024'te η = 2). İki polinomun indirgenmemiş çarpımının katsayıları c_k = Σ_{i+j=k} a_i·s_j, X²⁵⁶ = −1 kuralıyla indirgenmiş katsayılar ise d_k = c_k − c_{k+n} biçimindedir.
 
 Kronecker ikamesinde B = 2^ℓ seçilir ve P_a = Σ a_i·B^i, P_s = Σ s_j·B^j tamsayıları oluşturulur. Polinomda x yerine sayı koymak çarpma ve toplamayı koruduğundan P_a·P_s = Σ c_k·B^k olur. Geriye tek soru kalır: c_k'ler bu tamsayıdan tek türlü geri okunabilir mi?
 
-**Lemma 1 (dengeli gösterimin tekliği).** Her rakamı D_ℓ = {−2^(ℓ−1), …, 2^(ℓ−1) − 1} kümesinden olan C = Σ d_k·B^k gösterimi tektir ve rakamlar şu adımla sırayla bulunur: C'nin alt ℓ biti alınır; değer 2^(ℓ−1) veya daha büyükse 2^ℓ çıkarılır; bulunan rakam C'den çıkarılıp sonuç 2^ℓ'ye bölünür. İspat, iki farklı gösterimin ilk ayrıldığı basamakta farkın B'ye bölünmesi gerektiği, oysa farkın mutlak değerinin B'den küçük olduğu çelişkisine dayanır. Bu adım, 19² = (2x − 1)² örneğindeki "ödünç alma" işleminin kendisidir.
+**Lemma 1 (dengeli gösterimin tekliği).** Her rakamı D_ℓ = {−2^(ℓ−1), …, 2^(ℓ−1) − 1} kümesinden olan C = Σ d_k·B^k gösterimi tektir ve rakamlar şu adımla sırayla bulunur: C'nin alt ℓ biti alınır; değer 2^(ℓ−1) veya daha büyükse 2^ℓ çıkarılır; bulunan rakam C'den çıkarılıp sonuç 2^ℓ'ye bölünür. İspat, iki farklı gösterimin ilk ayrıldığı basamakta farkın B'ye bölünmesi gerektiği, oysa farkın mutlak değerinin B'den küçük olduğu çelişkisine dayanır. Örneğin B = 16 ve C = 31 ise alt basamak 15’tir. Dengeli gösterimde 15 − 16 = −1 okunur ve kalan bölüm (31 − (−1))/16 = 2 olur. Böylece 31 = 2·16 − 1 yazılır.
 
 **Teorem 1 (gereken genişlik).** |a_i| ≤ A ve |s_j| ≤ η ise her katsayı için |c_k| ≤ n·A·η olur; çünkü bir katsayıya en çok n terim katkı verir. n·A·η < 2^(ℓ−1) ise bütün katsayılar D_ℓ içindedir ve Lemma 1 ile tam olarak geri okunur. Bu koşulu sağlayan en küçük genişlik
 
@@ -95,28 +103,23 @@ olur. η = 3 için n·A·η = 256·1664·3 = 1.277.952 ve ℓ_min = 22; η = 2 i
 | Merkezlenmiş, η = 2 (ML-KEM-768/1024) | 851.968 | 21 | 5376 bit |
 | Merkezlenmiş, toplam açılmadan (üç set) | 2.555.904 – 3.407.872 | 23 | 5888 bit |
 
-### 3.3. Neden 32 Bitten 22 Bite İniyoruz?
+### 3.3. Yalın, Kaydırılmış ve Merkezlenmiş Paketleme
 
-Kronecker ikamesinde her katsayıya bir "kutu" ayrılır. Kutu, içine girebilecek en büyük sayıyı alacak kadar geniş olmalıdır; dar olursa 2.4'teki 943 örneğindeki gibi elde taşınır ve katsayılar karışır. Bir bit eklemek kutunun alabileceği sayıyı iki katına çıkarır: ℓ bitlik bir kutu yaklaşık 2^ℓ büyüklüğünde sayı alır (örneğin 2²¹ = 2.097.152, 2³² = 4.294.967.296). İşaretli sayılar için bir bit de artı/eksi işaretine ayrılır.
+ML-KEM-512’de tek polinom çarpımında 32 bitten 23 bite iniş, küçük çarpanın gerçek katsayı aralığına göre paketlenmesinden gelir. 23 bitten 22 bite inen son bir bit ise merkezlenmiş gösterimle elde edilir.
 
-**Yalın yöntem neden 32 bit ister?** Bilgisayarda hazır sayı türleri genellikle 0'dan başlar. Bu yüzden en yalın uygulama hem büyük hem gizli katsayıları 0…3328 arasında tutar. Bu durumda en büyük çarpım katsayısı 256 · 3328 · 3328 = 2.835.349.504 olur. Bu sayı 2³¹'den büyük, 2³²'den küçüktür; yani 32 bitlik kutu gerekir.
+1. **Yalın işaretsiz gösterim (32 bit).** İki çarpanın katsayıları da 0…3328 aralığında tutulursa en büyük çarpım katsayısı 256 · 3328² = 2.835.349.504 olur. İşaretsiz gösterimde bu katsayı için 32 bit gerekir.
+2. **Kaydırılmış işaretsiz gösterim (23 bit).** Büyük çarpanın katsayıları 0…3328 aralığında kalır. Küçük çarpanın −3…+3 aralığındaki katsayılarına 3 eklenirse katsayılar 0…6 aralığına girer. Bu durumda üst sınır 256 · 3328 · 6 = 5.111.808 olur ve paketleme için 23 bit yeter. Özgün çarpımı elde etmek için kaydırmanın eklediği terim ayrıca çıkarılır.
+3. **Merkezlenmiş gösterim (22 bit).** Büyük katsayılar −1664…+1664 aralığında, küçük katsayılar −3…+3 aralığında gösterilir. Saatte 11’den iki saat sonra kadranda 1’in görülmesi gibi, modüler hesapta bir tam tur sonucu değiştirmez. Örneğin 3328 ile −1, modül 3329’a göre aynı kalanı verir. Bu gösterimde en büyük mutlak katsayı 1.277.952’dir. Büyüklük 21 bite sığar. Dengeli gösterim için işaret de hesaba katıldığında 22 bit gerekir.
 
-**22 bite iniş iki gözleme dayanır:**
+256 katsayı için yalın 32 bitlik paket 8192 bit, merkezlenmiş 22 bitlik paket 5632 bit yer tutar. Tablo 8 bunlara karşılık gelen boyutlarda saf tamsayı çarpımını karşılaştırır. Kaydırılmış işaretsiz 23 bitlik varyantın süresi mevcut deneylerde ölçülmemiştir.
 
-1. *Gizli sayılar aslında çok küçüktür.* Gizli katsayılar 0…3328 değil, −3…+3 arasındadır. Yalın yöntem bunları gereksiz yere 3328'e kadar çıkabilecekmiş gibi hesaplar. Gerçek boyutları kullanılınca en büyük değer yaklaşık 1100 kat küçülür.
-2. *Büyük sayılar sıfırın çevresinde yazılabilir.* 0…3328 yerine −1664…+1664 kullanılınca (2.2'deki saat örneği) büyük katsayıların en büyük değeri yarıya iner.
+**Neden daha az bit yeterli değildir?** ML-KEM-512’de tek polinom çarpımında 21 bit seçilirse bazı girdilerde katsayılar doğru açılamaz (Önerme 1). Rastgele denemeler bu tür girdileri yakalamayabilir. PQC-Drop’ta 24 bit üç bayta karşılık gelir ve çarpım terimleri açılmadan toplandığında gereken 23 bitlik sınırı da karşılar.
 
-İkisi birlikte uygulanınca en büyük çarpım katsayısı 256 · 1664 · 3 = 1.277.952 olur. Bu sayı 2²⁰ = 1.048.576'dan büyük, 2²¹ = 2.097.152'den küçüktür, yani büyüklüğü için 21 bit yeter. İşaret için bir bit eklenince **22 bit** bulunur. Böylece 256 katsayılık sayı 8192 bitten 5632 bite, yani yaklaşık üçte bir oranında kısalır. Bilgisayar daha kısa sayıları daha hızlı çarptığı için çarpım adımı hızlanır (4.3'te ölçülmüştür: 2,05 kat).
+### 3.4. Basit Bir Şifreleme Örneği
 
-Karşılaştırmanın adil olması için bir not gerekir: yalnızca gizli katsayılar 3 kadar kaydırılıp 0…6 aralığına alınırsa en büyük katsayı 256·3328·6 = 5.111.808 olur ve 23 bit yeter. Yani 32 → 22 bitlik kazancın büyük kısmı küçük çarpanın küçük tutulmasından, son bir biti ise büyük çarpanın merkezlenmesinden gelir.
+Bu örnek, depodaki `docs/ornekler/okul_metni_sifreleme.py` betiğiyle yeniden üretilebilir.
 
-**Neden 21 ya da 20 bit değil?** 22 bit, *her* olası girdi için yeterli olan en küçük genişliktir. 21 bit seçilirse, bütün katsayıları en büyük değerde olan bir girdide sonuç kesinlikle bozulur (Önerme 1). Rastgele denemelerde bu girdiyle neredeyse hiç karşılaşılmaz ve 18 bit bile yetiyormuş gibi görünür. Ancak 4.4'te gösterildiği gibi, bu durumda sonucun doğru çıkıp çıkmaması gizli anahtara bağlı hâle gelir. Bu yüzden genişlik denemeyle değil, ispatla seçilmiştir. PQC-Drop'ta 22 yerine **24 bit** kullanılmasının nedeni ise bilgisayarın veriyi 8 bitlik baytlar hâlinde daha hızlı işlemesidir (24 = 3 bayt). Ayrıca 24 bit, terimler toplanıp tek seferde açıldığında gereken 23 biti de karşılar.
-
-### 3.4. Basit Bir Şifreleme Örneği: Bir Okul Metnini Şifrelemek ve Çözmek
-
-Yöntemin nasıl çalıştığını somutlaştırmak için iki örnek hazırlanmıştır. İkisi de depodaki `docs/ornekler/okul_metni_sifreleme.py` dosyasıyla yeniden üretilebilir.
-
-**Örnek 1: Tek bir harfin elle izlenebilir şifrelenmesi.** ML-KEM'in fikri, gerçek değerler yerine küçük sayılarla gösterilmiştir: 256 yerine 8 katsayı, 3329 yerine 97 modülü. Şifrelenecek şey "O" harfidir. Bilgisayarda "O" harfi 79 sayısıyla, ikilik sistemde 01001111 olarak tutulur. Bu 8 bit, en sağdaki bitten başlayarak mesaj polinomunun katsayıları olur: m = [1, 1, 1, 1, 0, 0, 1, 0].
+**Tek bir harfin elle izlenebilir şifrelenmesi.** ML-KEM'in fikri, gerçek değerler yerine küçük sayılarla gösterilmiştir: 256 yerine 8 katsayı, 3329 yerine 97 modülü. Şifrelenecek şey "O" harfidir. Bilgisayarda "O" harfi 79 sayısıyla, ikilik sistemde 01001111 olarak tutulur. Bu 8 bit, en sağdaki bitten başlayarak mesaj polinomunun katsayıları olur: m = [1, 1, 1, 1, 0, 0, 1, 0].
 
 **Tablo 3.** "O" harfinin oyuncak ML-KEM ile şifrelenmesi (n = 8, q = 97)
 
@@ -134,34 +137,25 @@ Tablodaki bütün polinom çarpımları (a·s, a·r, b·r, s·u) Kronecker ikame
 
 olur. Bu sayı sağdan üçer basamaklı gruplara ayrılınca 006, 008, 999 (yani −1), 033 (yani 34; bir önceki −1 için bir ödünç alındığı için) … biçiminde a'nın katsayıları geri okunur. 1000 tabanının yetip yetmediği de Teorem 1 ile aynı akıl yürütmeyle denetlenmiştir: 8 terim × en fazla 48 × en fazla 1 = 384, ve 384 < 500 olduğundan katsayılar karışmaz.
 
-**Örnek 2: Gerçek bir okul duyurusunun PQC-Drop akışıyla şifrelenmesi.** Aynı fikir gerçek boyutlarda, projenin kendi ML-KEM-768 kodu ve PQC-Drop'un 24 bitlik Kronecker motoruyla çalıştırılmıştır. Şifrelenen metin şudur: *"Okulumuzun bilim şenliği 20 Aralık'ta konferans salonunda yapılacaktır."* Bu metin Türkçe karakterleriyle birlikte 76 bayttır.
-
-1. **Alıcı** anahtar çifti üretir. 1184 baytlık açık anahtarı göndericiye yollar; 2400 baytlık gizli anahtar hiçbir zaman gönderilmez.
-2. **Gönderici**, açık anahtarla 1088 baytlık bir kapsül üretip alıcıya yollar. Bu sırada kendi tarafında 32 baytlık bir ortak sır elde eder.
-3. **Alıcı**, gizli anahtarıyla kapsülü açar ve aynı 32 baytlık ortak sırrı bulur. Ağı dinleyen biri açık anahtarı, kapsülü ve şifreli metni görür; ortak sırrı ve metni göremez.
-4. Ortak sırdan HKDF-SHA256 ile 256 bitlik bir AES anahtarı türetilir. Metin AES-256-GCM ile şifrelenir. 76 baytlık metin 92 baytlık şifreli metne dönüşür; aradaki 16 bayt, metnin değiştirilmediğini denetleyen doğrulama etiketidir.
-5. Alıcı aynı anahtarla şifreli metni çözer ve metnin aslıyla bayt bayt aynı olduğu doğrulanır. Şifreli metinde tek bir bit değiştirildiğinde ise çözme reddedilir; yani yolda yapılan bir değişiklik fark edilir.
-
-Örnek çalıştırmada şifreli metnin ilk baytları `636d1bb42c31589d…` olmuştur. Anahtarlar her çalıştırmada rastgele üretildiği için bu baytlar her seferinde farklı çıkar. Metnin çözülüp aslıyla aynı çıkması ise her seferinde değişmez.
-
 ### 3.5. Rastgele Girdiler İçin Olasılık Modeli
 
-Teorem 1, bütün katsayıların aynı anda en büyük değerde ve aynı işaretli olduğu en kötü durumu ele alır. ML-KEM'de ise büyük polinomun katsayıları düzgün dağılır (varyansı (q² − 1)/12 = 923.520), küçük polinomunkiler merkezli binom dağılımından gelir (varyansı η/2). Bir çarpım katsayısı, T adet bağımsız terimin toplamı olduğundan Merkezi Limit Teoremi ile yaklaşık normal dağılır: σ² = T·923.520·η/2. Tek bir dilimin D_ℓ dışına çıkma olasılığı p_k ≈ 2Φ(−2^(ℓ−1)/σ_k), çarpımın bozulma olasılığı ise 1 − Π(1 − p_k) olarak modellenmiştir. Modelin iki yaklaşıklığı baştan bilinmektedir: dilimler aynı katsayıları paylaştığı için tam bağımsız değildir ve terimler sınırlı olduğu için gerçek dağılımın kuyruğu normalden incedir.
+Teorem 1, bütün katsayıların aynı anda en büyük değerde ve aynı işaretli olduğu en kötü durumu ele alır. ML-KEM'de ise büyük polinomun katsayıları düzgün dağılır (varyansı (q² − 1)/12 = 923.520), küçük polinomunkiler merkezli binom dağılımından gelir (varyansı η/2). Bir çarpım katsayısı, T adet bağımsız terimin toplamı olduğundan Merkezi Limit Teoremi ile yaklaşık normal dağılır: σ² = T·923.520·η/2 (T: dilime katkı veren terim sayısı, tek çarpımda en çok n ve k terimli toplamda en çok k·n). Tek bir dilimin D_ℓ dışına çıkma olasılığı p_k ≈ 2Φ(−2^(ℓ−1)/σ_k), çarpımın bozulma olasılığı ise 1 − Π(1 − p_k) olarak modellenmiştir. Modelin iki yaklaşıklığı baştan bilinmektedir: dilimler aynı katsayıları paylaştığı için tam bağımsız değildir ve terimler sınırlı olduğu için gerçek dağılımın kuyruğu normalden incedir.
 
 ### 3.6. Yazılım
 
 ML-KEM'in üç parametre seti, standarttaki algoritma numaraları izlenerek Python ile sıfırdan yazılmıştır; özet fonksiyonları için yalnızca Python'un standart kütüphanesi kullanılmıştır. Kronecker ikamesi beş seçimle tanımlanan bir yapı olarak kodlanmıştır: dilim genişliği, katsayıların işaretli olup olmadığı, paketleme ve açmanın döngüyle mi bayt dönüşümüyle mi yapıldığı, indirgemenin tamsayıda yapılıp yapılmadığı (Önerme 2) ve toplamın açılmadan yapılıp yapılmadığı (Sonuç 1). Bu seçimlerden sekiz varyant oluşturulmuştur (Tablo 5'te adlarıyla verilmiştir).
 
-Standart, açık anahtarı ve A matrisini NTT biçiminde ürettiği için Kronecker yolu bunları önce ters dönüşümle katsayı biçimine çevirir, çarpar ve sonucu geri çevirir. Böylece çıktı standartla bayt bayt aynı kalır. Bu ek dönüşümler ayrıca ölçülmüştür.
+Standart, açık anahtarı ve A matrisini NTT biçiminde ürettiği için Kronecker yolu bunları önce ters dönüşümle katsayı biçimine çevirir, çarpar ve sonucu geri çevirir. Böylece çıktı standartla bayt bayt aynı kalır. Ek dönüşümler uçtan uca ölçümün içindedir. Deneyde bunların süresi ayrı bir kalem olarak kaydedilmemiştir.
 
 Doğruluk üç bağımsız kaynağa karşı sınanmıştır: NIST'in resmî test vektörleri, katsayıları tek tek çarpıp toplayan okul yöntemi ve Teorem 1'in sayısal değerleri. Testlerin hata yakalama gücünü görmek için koda bilerek 12 ayrı hata yerleştiren bir araç yazılmıştır. Depoda toplam 1884 otomatik test bulunmaktadır.
 
 ### 3.7. Deneyler Nerede, Neyle ve Nasıl Yapıldı?
 
-**Kullanılan cihazlar.** Deneyler üç gerçek cihazda yapılmıştır; hiçbiri sanal makine ya da bulut sunucusu değildir:
+**Kullanılan cihazlar.**
 
 - **Raspberry Pi 5:** Kredi kartı boyutunda, 64 bit ARM işlemcili küçük bir bilgisayardır. Doğruluk deneyleri (E1) bunda, Python 3.13.5 ile yapılmıştır. 10.000 rastgele örneğin sekiz varyantla denetlenmesi 405 saniye sürmüştür.
-- **Masaüstü bilgisayar (Intel Core i3-14100 işlemci, Linux):** Teori, performans ve güvenlik deneyleri (E2, E3, E4) bunda, Python 3.11.2 ile yapılmıştır. Ek performans ölçümü (E3-ek) ise Python 3.14 kurulu ikinci bir x86-64 bilgisayarda yapılmıştır.
+- **Masaüstü bilgisayar (Intel Core i3-14100 işlemci, Linux):** Teori, performans ve güvenlik deneyleri (E2, E3, E4) bunda, Python 3.11.2 ile yapılmıştır. Ek performans ölçümü (E3-ek) ise ikinci bir x86-64 bilgisayarda Python 3.14.8 ile yapılmıştır. Deney kaydında bu bilgisayarın işlemci modeli belirtilmemiştir.
+- **HP Victus dizüstü (Intel Core i7-14700HX, Linux):** E5’in Wi-Fi ölçümünde Raspberry Pi 5’ten gelen dosyaları almış ve paketleri kaydetmiştir.
 - **ESP32 geliştirme kartı (ESP32-D0WD-V3):** Akıllı ev cihazlarında kullanılan türden, 80 MHz'de çalışan küçük bir mikrodenetleyicidir. Çarpım kodu C++ ile yazılıp karta yüklenmiştir (E6).
 
 ESP32 kodu dışındaki bütün yazılım Python ile yazılmıştır. Kod, ölçüm betikleri ve ham sonuç dosyaları (CSV) proje deposunda bulunmaktadır.
@@ -169,7 +163,7 @@ ESP32 kodu dışındaki bütün yazılım Python ile yazılmıştır. Kod, ölç
 **"Bir deneme" ne demektir?** Raporda "200.000 deneme" gibi ifadeler geçtiğinde, tek bir deneme şu adımlardan oluşur:
 
 1. Bilgisayar 256 katsayılı rastgele bir büyük polinom üretir (her katsayı 0…3328 arasında, eşit olasılıkla).
-2. 256 katsayılı rastgele bir gizli polinom üretir (her katsayı 2.2'deki yazı-tura yöntemiyle, −3…+3 arasında).
+2. 256 katsayılı rastgele bir gizli polinom üretir (her katsayı, η çift bağımsız yazı-tura atışında çiftlerin ilk ve ikinci atışlarındaki yazı sayılarının farkı olarak üretilir ve [−η, η] aralığında kalır).
 3. Önce "doğru cevap" hesaplanır. Doğruluk deneyinde (E1) bu, en güvenilir yöntem olan okul yöntemiyle (65.536 çarpma) yapılır. Teori deneyinde (E2) ise Kronecker ikamesi hiçbir zaman taşmayacak kadar geniş, 40 bitlik kutularla çalıştırılır.
 4. Aynı çarpım incelenen genişlikteki Kronecker ikamesiyle yapılır ve 256 sonuç katsayısının hepsi doğru cevapla tek tek karşılaştırılır. Tek bir katsayı bile farklıysa deneme "hatalı" sayılır. E2'de aynı deneme 14 bitten ℓ_min'e kadar her genişlik için tekrarlanır.
 
@@ -186,12 +180,12 @@ ESP32 kodu dışındaki bütün yazılım Python ile yazılmıştır. Kod, ölç
 | E1 | Resmî test vektörleri (NTT + 8 varyant); 10.000 rastgele çarpım × 8 varyant; en kötü durum girdileri | Raspberry Pi 5, Python 3.13 |
 | E2 | En kötü durum girdileri (60 çalıştırma); 10 seri × 20.000 rastgele deneme, ℓ = 14 … ℓ_min | Intel Core i3-14100, Python 3.11 |
 | E3 | Büyük tamsayı çarpımı (15.000 tekrar), tek polinom çarpımı (1000), adım adım süre dağılımı, ML-KEM'in tamamı (100) | Intel Core i3-14100, Python 3.11 |
-| E3-ek | Tek polinom çarpımı ve ML-KEM'in tamamı (500 tekrar), Python bellek tahsisi | x86-64 bilgisayar, Python 3.14 |
+| E3-ek | Tek polinom çarpımı ve ML-KEM'in tamamı (500 tekrar), Python bellek tahsisi | x86-64 bilgisayar, Python 3.14.8 |
 | E4 | ℓ = 18 … 22 için 1500 gizli vektör; 150 ML-KEM-512 anahtarı | Intel Core i3-14100, Python 3.11 |
-| E5 | 16.384 baytlık içeriğin şifresiz ve PQC-Drop akışıyla aktarımı | Tek bilgisayar, yerel döngü arayüzü |
+| E5 | Aynı 16.384 baytlık dosya, HTTP, TLS 1.3 ve PQC-Drop ile üçer aktarım | Raspberry Pi 5 → HP Victus dizüstü, Wi-Fi |
 | E6 | Çarpımın iki biçiminin çevrim sayısı (100 çalıştırma) | ESP32-D0WD-V3, 80 MHz, C++ |
 
-**E2.** Seriler ML-KEM'de gerçekten oluşan durumlardır: tek çarpım (η = 3 ve η = 2) ve k = 2, 3, 4 terimli toplamlar; her biri hem tam açma (511 dilim) hem tamsayıda indirgeme (256 dilim) ile. Her denemede dilimlerin kesin değerleri 40 bitlik genişlikle hesaplanmış ve o deneme için gereken en küçük taban kaydedilmiştir; böylece hata oranı yalnızca tam sayı ℓ değerlerinde değil, sürekli bir eksende de ölçülmüştür. Oranlar için %95 Wilson güven aralığı kullanılmıştır. Rastgele sayı tohumu sabittir.
+**E2.** Seriler ML-KEM'de gerçekten oluşan durumlardır: tek çarpım (η = 3 ve η = 2) ve k = 2, 3, 4 terimli toplamlar; her biri hem tam açma (511 dilim) hem tamsayıda indirgeme (256 dilim) ile. Her denemede dilimlerin kesin değerleri 40 bitlik genişlikle hesaplanmış ve o deneme için gereken en küçük taban kaydedilmiştir; böylece hata oranı yalnızca tam sayı ℓ değerlerinde değil, sürekli bir eksende de ölçülmüştür. Oranlar için %95 Wilson güven aralığı kullanılmıştır (Wilson, 1927). Rastgele sayı tohumu sabittir.
 
 **E3.** Süreler `perf_counter_ns` ile, ısınma turundan sonra ve çöp toplayıcı kapatılarak ölçülmüş; medyan ve çeyrekler arası aralık (ÇAA) raporlanmıştır.
 
@@ -260,7 +254,7 @@ Sıfır hata, %95 güvenle hata oranının 10.000'de 3'ün altında olduğunu s�
 | Toplam, k = 3, indirgemeli | 17 | 19.366 | 0,9683 | [0,9658; 0,9706] | 0,9719 | hayır (+0,4 puan) |
 | Toplam, k = 4, tam açma | 17 | 19.578 | 0,9789 | [0,9768; 0,9808] | 0,9822 | hayır (+0,3 puan) |
 
-Sapmanın yönü her seferinde aynıdır ve modelin baştan bilinen yaklaşıklığıyla açıklanabilir: dilimler aynı katsayıları paylaştığı için birbirinden bağımsız değildir; bir dilim taştığında komşularının da taşması daha olasıdır. Bağımsızlık varsayımı bu yüzden "en az bir dilim taşar" olasılığını olduğundan büyük hesaplar. Hata seyrekken bu etki ölçüm belirsizliğinin altında kalmakta, hata sıklaştıkça görünür hâle gelmektedir.
+Model, güven aralığının dışında kaldığı altı noktanın tamamında hata oranını olduğundan yüksek tahmin etmiştir. Dilimler aynı katsayıları paylaştığı için bağımsızlık varsayımı bu sapmaya katkıda bulunabilir. Ölçülen noktalardaki fazla tahmin, modelin tüm genişlikler için bir üst sınır verdiğini göstermez.
 
 Genişlik 19 bit ve üzerindeyken hiçbir seride 20.000 denemede hata görülmemiştir. Bu sonuç, modelin bu bölgedeki çok küçük tahminlerini (10⁻¹⁵'in altı) **doğrulamaz**; yalnızca hata oranının 1,9·10⁻⁴'ün altında olduğunu gösterir.
 
@@ -289,7 +283,7 @@ Rastgele girdiler 17–18 bitte kalırken ispatın istediği genişlik 21–23 b
 
 ### 4.3. Performans (H3)
 
-**Büyük tamsayı çarpımı.** Çarpılan sayı 8192 bitten 5632 bite indiğinde süre 20,35 µs'den 9,94 µs'ye düşmüştür (Tablo 8). Beklenen değer yaklaşık 1,8 kattı; ölçülen 2,05 kattır. Farkın nedeni ayrıca ölçülmemiştir; olası açıklama, Python'un bu boyutlarda iki farklı çarpma algoritması arasında geçiş yapmasıdır.
+**Büyük tamsayı çarpımı.** 8192 ve 5632 bitlik boyutlarda üretilen rastgele tamsayı çiftlerinde çarpım medyanı sırasıyla 20,35 µs ve 9,94 µs’dir (Tablo 8). Beklenen hızlanma yaklaşık 1,8 kat, ölçülen hızlanma 2,05 kattır. Deneyde kullanılan CPython 3.11.2’de farklı iki tamsayının çarpımında Karatsuba eşiği 70 iç basamaktır (Karatsuba ve Ofman, 1962; Python Software Foundation, 2023). Bu iki boyutta da ilk adım aynı eşiğin üzerindedir. Özyinelemede oluşan alt çarpımların boyutları ölçülen farka katkıda bulunabilir. Mevcut ölçümler bu açıklamayı tek başına doğrulamaz.
 
 **Tablo 8.** Yalnızca büyük tamsayı çarpımı (15.000 tekrar)
 
@@ -330,9 +324,9 @@ Bu karşılaştırma dikkatle okunmalıdır: NTT burada satır satır Python ile
 | 22 bit işaretli, tamsayıda indirgeme | 61,6 | 46,1 | 48,9 | 156,6 |
 | 24 bit, bayt, tamsayıda indirgeme | 27,6 | 54,6 | 27,4 | 109,6 |
 
-Tablo 10'in son iki satırı ikinci bir darboğazı göstermektedir: tamsayıda indirgeme açılacak dilim sayısını yarıya indirmekte, fakat kalan alma işlemi çarpım adımını 12 µs'den 55 µs'ye çıkarmaktadır.
+Tablo 10'un son iki satırı ikinci bir darboğazı göstermektedir: tamsayıda indirgeme açılacak dilim sayısını yarıya indirmekte, fakat kalan alma işlemi çarpım adımını 12 µs'den 55 µs'ye çıkarmaktadır.
 
-**ML-KEM'in tamamı.** Standartla aynı çıktıyı üretmek için gereken ters dönüşümler (ML-KEM-768 kapsüllemesinde 12 adet) Kronecker yolunu standardın gerisinde bırakmıştır (Tablo 11). Standart yol anahtar üretiminde %39–63, kapsüllemede %20–43, kapsül açmada %22–45 daha hızlıdır ve fark parametre seti büyüdükçe artmaktadır. A matrisinin katsayı biçimi bellekte hazır tutulduğunda fark küçülmekte ama kapanmamaktadır: üç işlemin toplamında Kronecker yolu standardın 0,90 / 0,85 / 0,82 katı hızdadır (Tablo 12). Aynı ek ölçümde 24 bitlik Kronecker çarpımı, Python'un izlediği en yüksek bellek tahsisini NTT'ye göre %56,9 artırmıştır; yani paketlenen sayının %31 küçülmesi programın bellek kullanımının azalması anlamına gelmemektedir.
+**ML-KEM'in tamamı.** Kronecker yolunda standartla aynı çıktıyı üretmek için ML-KEM-768 kapsüllemesinde 12 ters NTT uygulanır. Kapsülleme medyanı NTT yolunda 6227 µs, Kronecker yolunda 8242 µs’dir (Tablo 11). Aradaki 2015 µs uçtan uca farktır. Ters dönüşümlerin bu farka katkısı ayrı ölçülmemiştir. Kronecker yolunun medyan süresi standart yola göre anahtar üretiminde %39–63, kapsüllemede %20–43 ve kapsül açmada %22–45 daha uzundur. Bu süre farkları parametre seti büyüdükçe artmaktadır. A matrisinin katsayı biçimi bellekte hazır tutulduğunda fark küçülmekte ama kapanmamaktadır: üç işlemin toplamında Kronecker yolu standardın 0,90 / 0,85 / 0,82 katı hızdadır (Tablo 12). Aynı ek ölçümde 24 bitlik Kronecker çarpımı, Python'un izlediği en yüksek bellek tahsisini NTT'ye göre %56,9 artırmıştır; yani paketlenen sayının %31 küçülmesi programın bellek kullanımının azalması anlamına gelmemektedir.
 
 **Tablo 11.** ML-KEM işlemleri (100 tekrar, medyan, µs)
 
@@ -363,16 +357,16 @@ Tablo 10'in son iki satırı ikinci bir darboğazı göstermektedir: tamsayıda 
 
 ### 4.4. Sınırın Altında Anahtara Bağlı Davranış (H4)
 
-4.2'de rastgele girdilerin 18 bitte bile hata vermediği görülmüştü. Bu bölüm "öyleyse 22 yerine 18–20 bit kullanılsın" seçiminin sonucunu inceler. Önerme 1'e göre özel seçilmiş girdide hata koşulu 1664·‖s‖₁ ≥ 2^(ℓ−1) olur (Tablo 13).
+4.2’de rastgele girdilerde 18 bitte bazı serilerde seyrek hata görüldü. 19 bit ve üzerindeki genişliklerde ise bu örneklemde hata görülmedi. Bu bölüm "öyleyse 22 yerine 18–20 bit kullanılsın" seçiminin sonucunu inceler. Önerme 1'e göre özel seçilmiş girdide hata koşulu 1664·‖s‖₁ ≥ 2^(ℓ−1) olur (Tablo 13).
 
 **Tablo 13.** Hata için gereken en küçük ‖s‖₁ ve ölçülen sonuç
 
 | ℓ | Eşik | Gerçek dağılımdan 700 vektör (en büyük norm 282) | Yapay normlu 800 vektör |
 |:---:|:---:|---|---|
 | 18 | 79 | hepsi bozuldu | hepsi bozuldu |
-| 19 | 158 | hepsi bozuldu | eşiğin üstündekiler bozuldu |
-| 20 | 316 | hiçbiri bozulmadı | eşiğin üstündekiler bozuldu |
-| 21 | 631 | hiçbiri bozulmadı | eşiğin üstündekiler bozuldu |
+| 19 | 158 | hepsi bozuldu | eşiğe ulaşanlar bozuldu |
+| 20 | 316 | hiçbiri bozulmadı | eşiğe ulaşanlar bozuldu |
+| 21 | 631 | hiçbiri bozulmadı | eşiğe ulaşanlar bozuldu |
 | 22 | 1261 (ulaşılamaz: en fazla 768) | hiçbiri bozulmadı | hiçbiri bozulmadı |
 
 1500 vektör ve beş genişlik için yapılan 7500 karşılaştırmanın hiçbirinde ölçülen sonuç teorik eşikten ayrılmamıştır; bozulma, normun eşiğe ulaştığı noktada başlayan bir basamak biçimindedir (Şekil 6). 150 ML-KEM-512 anahtarında, sıkıştırmadan geçebilen girdiyle 20 bit için aynı eşik (316) yine sıfır uyumsuzlukla gözlenmiştir: 75 gerçek anahtarın hiçbiri bozulmamış (en büyük norm 270), yapay olarak büyütülen anahtarlardan eşiği aşanların tamamı bozulmuştur.
@@ -380,26 +374,23 @@ Tablo 10'in son iki satırı ikinci bir darboğazı göstermektedir: tamsayıda 
 ![Şekil 6](../experiments/03-guvenlik/grafik_e41.png)
 *Şekil 6. Beş genişlik için ‖s‖₁'e karşı çarpımın bozulması ve teorik eşikler.*
 
-Bu sonucun ölçüsü dikkatle verilmelidir. Gösterilen şudur: rastgele denemelerde sorunsuz görünen 18–19 bit, uygun seçilmiş bir girdiyle her gerçek anahtarda yanlış sonuç verir; 20 bit yalnızca normu ender görülecek kadar büyük anahtarlarda yanlış sonuç verir ve bu, anahtarın kendisine bağlıdır; 22 bitte hata imkânsızdır. Gösterilmeyen ise şudur: bu davranışın gerçek bir saldırıya dönüştüğü. Deneydeki girdi gizli vektörün işaretleri bilinerek kurulmuştur. Ayrıca standart, kapsül açma sırasında mesajı yeniden şifreleyip gelen şifreli metinle karşılaştırır; elle kurulmuş bir şifreli metin bu denetimi taşma olsa da olmasa da geçemez ve sonuç her iki durumda da sahte bir anahtardır. Bilginin dışarı sızması için zamanlama gibi ek bir yan kanal gerekir ve bu ölçülmemiştir. **H4, çarpım düzeyinde desteklenmiştir;** anahtarın ele geçirilebildiği yönünde bir bulgu yoktur.
+Bu sonucun ölçüsü dikkatle verilmelidir. Deneyde, gerçek dağılımdan örneklenen 700 vektörün tümünde 18 ve 19 bitte yanlış çarpım sonucu görülmüştür. 20 bitte sonuç ancak vektör normu Tablo 13’teki eşiğe ulaştığında bozulmuştur. 22 bit, Teorem 1 kapsamındaki tek çarpım için yeterlidir. Gösterilmeyen ise şudur: bu davranışın gerçek bir saldırıya dönüştüğü. Deneydeki girdi gizli vektörün işaretleri bilinerek kurulmuştur. Ayrıca standart, kapsül açma sırasında mesajı yeniden şifreleyip gelen şifreli metinle karşılaştırır; elle kurulmuş bir şifreli metin bu denetimi taşma olsa da olmasa da geçemez ve sonuç her iki durumda da sahte bir anahtardır. Bilginin dışarı sızması için zamanlama gibi ek bir yan kanal gerekir ve bu ölçülmemiştir. **H4, çarpım düzeyinde desteklenmiştir;** anahtarın ele geçirilebildiği yönünde bir bulgu yoktur.
 
 ### 4.5. PQC-Drop ve Ağ Üzerindeki Görünüm (E5)
 
-PQC-Drop ile dosya aktarımı, otomatik testlerde aynı bilgisayardaki iki uç arasında gönderilen ve alınan dosyanın bayt bayt eşleşmesiyle doğrulanmış; masaüstü ve terminal arayüzleri bir dizüstü bilgisayar ile Raspberry Pi 5 arasında kablolu ve kablosuz ağda denenmiştir.
+16.384 baytlık bir test dosyası, Raspberry Pi 5’ten dizüstüne Wi-Fi üzerinden HTTP, TLS 1.3 ve PQC-Drop ile üçer kez gönderilmiştir. Dizüstünde `tcpdump` ile paketler kaydedilmiş, alınan her dosyanın SHA-256 özeti kaynakla karşılaştırılmış ve yeniden birleştirilen TCP akışında test metni aranmıştır. TLS oturumları X25519MLKEM768 hibrit anahtar grubunu kullanmıştır.
 
-Ağ deneyinde 16.384 baytlık aynı metin iki biçimde gönderilmiş ve soketten geçen baytlar kaydedilmiştir (Tablo 14). Şifresiz gönderimde aranan sözcük doğrudan bulunmuş, PQC-Drop akışında bulunmamıştır. Kuantum sonrası anahtar değişiminin bedeli boyuttadır: içerik dışındaki 2300 baytın 2272'si açık anahtar ve kapsüldür.
+**Tablo 14.** Wi-Fi üzerinden aktarılan aynı dosya için paket yakalama sonuçları
 
-**Tablo 14.** Aynı 16.384 baytlık içerik için soketten geçen veri
+| Ölçüt | HTTP | TLS 1.3 | PQC-Drop |
+|---|:---:|:---:|:---:|
+| Kaynakla eşleşen dosya özeti | 3/3 | 3/3 | 3/3 |
+| Test metni bulunan TCP akışı | 3/3 | 0/3 | 0/3 |
+| TCP veri yükü (ortanca, bayt) | 16.599 | 21.190 | 18.854 |
 
-| Ölçüt | Şifresiz HTTP | PQC-Drop akışı |
-|---|:---:|:---:|
-| Toplam bayt | 16.493 | 18.684 |
-| İçerik dışındaki bayt | 109 | 2300 |
-| Açık metin araması | bulundu | bulunamadı |
-| Bayt entropisi (en çok 8) | 4,130 | 7,992 |
+Bayt sayısı, el sıkışma ve uygulama verisi dâhil iki yöndeki yeniden birleştirilmiş TCP veri yüküdür.
 
-Entropi değeri bir güvenlik kanıtı olarak sunulmamaktadır. 18.684 rastgele baytın beklenen entropisi yaklaşık 7,99'dur; ölçülen 7,992 bununla uyumludur ve verinin rastgele veriden ayırt edilemeyecek biçimde göründüğünü söyler. Sıkıştırılmış fakat şifrelenmemiş bir dosya da benzer değer verir. Deney kaydında bir de "klasik şifreli bağlantı" satırı (16.435 bayt) yer almaktadır; bu satır gerçek bir TLS oturumunun kaydı olmayıp aynı içeriğin rastgele bir anahtarla şifrelenmesiyle üretildiği için bu rapora ölçüm olarak alınmamıştır. Benzer biçimde, depodaki paket kayıt dosyalarının ağ başlıkları deney betiği tarafından üretilmiştir; bu dosyalar bağımsız bir ağ dinleme aracının yakaladığı paketler değildir.
-
-### 4.6. ESP32 Üzerinde Çarpımın İki Biçimi (E6)
+### 4.6. ESP32’de 32 Bitlik Toplayıcıyla Polinom Çarpımı (E6)
 
 **Tablo 15.** ESP32-D0WD-V3, 80 MHz, n = 256, aynı girdiyle 100 çalıştırmanın ortalaması
 
@@ -408,37 +399,38 @@ Entropi değeri bir güvenlik kanıtı olarak sunulmamaktadır. 18.684 rastgele 
 | Okul yöntemi (511 elemanlı ara dizi) | 677.956 | 8,47 | 2044 bayt |
 | Tek toplayıcıda biriktirme (ara dizisiz) | 841.234 | 10,51 | yok |
 
-İki biçim 256 katsayının tamamında aynı sonucu vermiştir. Ara dizi kullanmayan biçim yaklaşık %24 daha fazla çevrim harcamıştır (0,81 kat hız); karşılığında yığında 2044 baytlık diziye gerek kalmamaktadır. Bu ölçüm, Teorem 1'deki sınırın 32 bitlik bir toplayıcıda taşma olmayacağını güvenceye aldığı küçük bir işlemcide çarpımın doğru yapılabildiğini göstermektedir. Büyük tamsayı paketlemesi ESP32'de uygulanmadığı için bu sonuç, Kronecker ikamesinin mikrodenetleyicideki hızı hakkında bir şey söylemez ve 4.3'teki ML-KEM oranlarıyla (0,82–0,90) aynı karşılaştırma değildir. Doğruluk tek bir girdi çiftiyle denetlenmiş; enerji tüketimi ve bellek kullanımı ölçülmemiştir.
+ESP32’de katsayı çarpımlarını biriktiren iki yöntem karşılaştırılmıştır. Büyük tamsayı paketlemesi bu deneyde uygulanmamıştır. Aynı girdi çiftiyle yapılan 100 çalıştırmada iki yöntem 256 katsayının tamamında aynı sonucu vermiştir. Ara dizi kullanmayan biçim yaklaşık %24 daha fazla çevrim harcamış (0,81 kat hız) ve kodda 2044 baytlık ara diziye ihtiyaç duymamıştır. 32 bitlik toplayıcının test edilen katsayı aralığında yeterli oluşu Teorem 1’deki üst sınıra dayanır. Kart üzerindeki doğruluk kontrolünün kapsamı tek girdi çiftidir. Enerji tüketimi ve gerçek bellek kullanımı ölçülmemiştir.
 
 ## 5. Sonuç ve Tartışma
 
-**Gereken genişlik ispatlandı ve en küçüktür.** Merkezlenmiş Kronecker ikamesinde katsayıların karışmadan geri okunması için gereken genişlik ℓ_min = bitlen(n·A·η) + 1'dir: ML-KEM-512 için 22, diğer setler için 21, toplam açılmadan yapıldığında üç set için 23 bit. Bir bit eksiğinde yanlış sonuç veren girdi açıkça verilmiş, 60 en kötü durum çalıştırması ve 200.000 rastgele deneme ispatla uyumlu çıkmıştır. Sınırın kendisi literatürde bilinen türden bir sınırdır (Albrecht ve ark., 2019); bu çalışmanın yaptığı, onu kesinleşmiş standart parametreleri için en küçük olduğunu gösteren örnekle birlikte vermek ve deneyle sınamaktır.
+**Gereken genişlik ispatlandı ve en küçüktür.** Merkezlenmiş Kronecker ikamesinde katsayıların karışmadan geri okunması için gereken genişlik ℓ_min = bitlen(n·A·η) + 1'dir: ML-KEM-512 için 22, diğer setler için 21, toplam açılmadan yapıldığında üç set için 23 bit. Bir bit eksiğinde yanlış sonuç veren girdi açıkça verilmiş, 60 en kötü durum çalıştırması ve 200.000 rastgele deneme ispatla uyumlu çıkmıştır. Albrecht ve ark. (2019) tabanın sağlaması gereken bir yeterlilik koşulu vermiştir. Bu çalışma FIPS 203 parametrelerinde merkezlenmiş sınırın tek polinom çarpımı için gerekli olduğunu bir karşı örnekle göstermiş, tipik durum ile en kötü durum arasındaki farkı bir olasılık modeliyle incelemiş ve dar genişliklerdeki hatanın gizli vektörün normuna bağlı eşiğini 7500 karşılaştırmayla doğrulamıştır.
 
-**Tipik durum ile en kötü durum arasında 4–5 bit vardır ve bu fark hesaplanabilir.** Olasılık modeli geçiş bölgesinin yerini doğru vermiş ve hatanın seyrek olduğu sekiz noktanın sekizinde güven aralığının içinde kalmıştır. Hatanın sık olduğu altı noktada ise oranı 0,3–1,6 puan fazla tahmin etmiştir; bu sapma, dilimlerin bağımsız sayılmasından kaynaklanan ve baştan bilinen yaklaşıklıkla aynı yöndedir. Modelin çok küçük olasılıklardaki tahminleri bu örneklemle sınanamamıştır; 20.000 denemede sıfır hata yalnızca bir üst sınır verir.
+**Tipik durum ile en kötü durum arasında 4–5 bit vardır ve bu fark hesaplanabilir.** Olasılık modeli geçiş bölgesinin yerini doğru vermiş ve hatanın seyrek olduğu sekiz noktanın sekizinde güven aralığının içinde kalmıştır. Hatanın sık olduğu altı noktada ise oranı 0,3–1,6 puan fazla tahmin etmiştir; dilimlerin bağımsız sayılması bu sapmaya katkıda bulunabilir. Modelin çok küçük olasılıklardaki tahminleri bu örneklemle sınanamamıştır; 20.000 denemede sıfır hata yalnızca bir üst sınır verir.
 
-**Hız kazancı çarpım adımındadır, bütünde değildir.** Sayının küçülmesi büyük tamsayı çarpımını 2,05 kat hızlandırmıştır. Ancak Python ortamında tek polinom çarpımının süresini paketleme ve açma belirlemekte, bu yüzden 32 bitlik yalın varyant 24 bitlik merkezlenmiş varyanttan hızlı çıkmaktadır. ML-KEM'in tamamında ise standardın verileri dönüşmüş biçimde saklaması, Kronecker yoluna her işlemde ek dönüşüm yükü getirmekte ve standart yol %12–63 önde kalmaktadır. Bu, başlangıçtaki beklentimizin tersine bir sonuçtur ve yöntemin anlamlı olabileceği yeri daraltır: NTT'yi hızlandıran donanımı olmayan, buna karşılık RSA için üretilmiş büyük tamsayı çarpıcısı bulunan cihazlar (Albrecht ve ark., 2019; Bos ve ark., 2022). Bu çalışmada böyle bir cihazda ölçüm yapılmamıştır.
+**Hız kazancı çarpım adımındadır, bütünde değildir.** Saf tamsayı çarpımı deneyinde 8192 yerine 5632 bitlik sayılar kullanıldığında hızlanma 2,05 kattır. Ancak Python ortamında tek polinom çarpımının süresini paketleme ve açma belirlemekte, bu yüzden 32 bitlik yalın varyant 24 bitlik merkezlenmiş varyanttan hızlı çıkmaktadır. Uçtan uca ML-KEM ölçümlerinde standart NTT yolu daha kısa sürmüştür. Kronecker yolu, NTT biçiminde saklanan veriler için ek dönüşümler içerir. Bu dönüşümlerin süre farkı içindeki payı ayrı ölçülmemiştir. Yöntemin performans açısından ayrıca sınanabileceği donanım, NTT hızlandırıcısı bulunmayan ve RSA tipi büyük tamsayı çarpıcısı olan cihazlardır (Albrecht ve ark., 2019; Bos ve ark., 2022). Bu çalışmada böyle bir cihazda ölçüm yapılmamıştır.
 
-**Genişlik denemeyle değil ispatla seçilmelidir.** Rastgele denemeler 18 bitin yettiği izlenimini verir; oysa uygun bir girdi, 18–19 bitte her gerçek anahtarda, 20 bitte normu büyük anahtarlarda çarpımı bozar. Bir kriptografik uygulamada sonucun doğruluğunun gizli anahtara bağlı olması, sömürüldüğü gösterilmemiş olsa bile istenmeyen bir özelliktir; ispatlanan sınır bu bağımlılığı tümüyle ortadan kaldırır. Çıkış noktamızdaki "taban en az 163 olmalı" gözlemi ile bu sonuç aynı düşüncenin iki ucudur.
+**En kötü durum girdisi bir doğruluk testi olarak kullanılabilir.** Önerme 1’deki girdi, Kronecker tabanlı ML-KEM uygulamalarının test paketine eklenebilir. Bu girdi, sınırın bir bit altındaki genişlikte yanlış sonucu tek bir çarpımda ortaya çıkarır. Rastgele denemeler ise ispatlanan genişliğin gerekliliğini tek başına göstermez. Testin kapsamı polinom çarpımının doğruluğudur.
 
 **Sınırlılıklar.**
-1. Bütün süre ölçümleri Python'a aittir; C ile yazılmış uygulamalara genellenemez. Performans deneyleri iki ayrı bilgisayarda yapılmış, aynı deney iki makinede tekrarlanmamıştır.
+1. E3 ve E3-ek süreleri Python uygulamalarına aittir ve C uygulamalarına doğrudan genellenemez. İki bilgisayarda farklı ölçüm protokolleri kullanılmıştır. ESP32’deki C++ deneyi ise iki katsayı biriktirme biçimiyle sınırlıdır.
 2. 32 bitlik karşılaştırma tabanı en yalın uygulamadır; küçük çarpanı kaydıran işaretsiz bir uygulama 23 bitle çalışır (3.3). Merkezlemenin buna göre kazancı bir bittir.
 3. Uygulama sabit zamanlı değildir; işlem süresi verilere bağlı olabilir (bkz. Bernstein ve ark., 2024). Bunun bilgi sızdırıp sızdırmadığı incelenmemiştir.
 4. H4 deneyinde eşik çevresi yapay vektörlerle taranmış, girdi gizli vektör bilinerek kurulmuş ve kapsül açmanın tamamı çalıştırılmamıştır.
-5. Ağ deneyi tek bilgisayarda, yerel döngü arayüzünde yapılmıştır; gerçek bir TLS oturumuyla karşılaştırma ve bağımsız paket yakalama yoktur.
+5. E5 bir Wi-Fi ağı, tek dosya boyutu ve yöntem başına üç tekrarla sınırlıdır. Metin araması, kaydedilen akışlarda seçilen test dizisinin görünürlüğünü ölçer.
 6. ESP32 ölçümü tek girdiyle ve yalnızca çarpım düzeyindedir; büyük tamsayı paketlemesini içermez.
 7. PQC-Drop bir araştırma prototipidir. Açık anahtarın kime ait olduğu doğrulanmadığından araya giren etkin bir saldırgana karşı koruma sağlamaz; alıcı gelen dosyayı kullanıcıya sormadan kabul eder ve gelen dosya adı ile boyut bilgisine yönelik denetimler yeterli değildir. Bağımsız bir güvenlik incelemesinden geçmemiştir.
 
-**Yapay zekâ kullanımı.** Çalışmada kod yazımı, grafiklerin hazırlanması ve metnin dil düzenlemesinde üretken yapay zekâ araçlarından destek alınmıştır. Deneyler proje ekibi tarafından çalıştırılmış, sonuçlar ham verilerle karşılaştırılarak denetlenmiştir.
+**Yapay zekâ kullanımı.** Kod yazımı, grafiklerin hazırlanması ve metnin dil düzenlemesinde üretken yapay zekâ araçlarından destek alınmıştır. E5'in Wi-Fi ölçümünde deney düzeneği, kullanılacak araçlar (tcpdump, TShark) ve ölçütler proje ekibi tarafından belirlenmiş; komutların çalıştırılması ve kayıtların ayrıştırılması ekibin yönlendirmesiyle bir yapay zekâ ajanına yaptırılmış, sonuçlar ekip tarafından ham kayıtlarla denetlenmiştir.
 
 ## 6. Öneriler
 
-1. Büyük tamsayı paketlemesi, RSA çarpıcısı bulunan bir mikrodenetleyicide C ile uygulanmalı; süre, enerji ve bellek birlikte ölçülmelidir. Yöntemin asıl sınanacağı ortam budur.
+1. Büyük tamsayı paketlemesi, RSA çarpıcısı bulunan bir mikrodenetleyicide C ile uygulanmalı ve süre, enerji ve bellek birlikte ölçülmelidir. Bir ön adım olarak ESP32’deki mevcut biriktirme yöntemlerinin doğruluğu en kötü durum girdisiyle ve daha geniş bir rastgele örneklemle sınanabilir. Benzer ölçüm düzeneklerine ARM Cortex-M4 için pqm4 örnek gösterilebilir (Kannwischer ve ark., 2019).
 2. Kronecker tabanlı uygulamalarda genişlik, rastgele testlerde yeterli görünen değere göre değil Teorem 1'deki sınıra göre seçilmelidir.
-3. Olasılık modelinin küçük olasılıklardaki doğruluğu, normal yaklaşım yerine kesin bir üst sınır (örneğin Chernoff sınırı) hesaplanarak ve daha büyük örneklemle sınanmalıdır.
+3. Her dilimin gerçek taşma olasılığı p_k ise, dilimler bağımlı olsa bile en az bir taşmanın olasılığı Σ p_k’yı aşamaz. Gelecek bir deneyde, her dilim içindeki bağımsız ve sınırlı terimlere Hoeffding (1963) eşitsizliği uygulanarak normal yaklaşım gerektirmeyen bir üst sınır hesaplanabilir. Ölçüm örneklemi de seyrek hataları yakalayacak biçimde genişletilebilir.
 4. Sınırın altındaki genişliklerde kapsül açma işleminin tamamı çalıştırılarak hatanın dışarıdan gözlenip gözlenemediği (anahtar uyuşmazlığı, süre farkı) ölçülmelidir.
-5. Tamsayıda indirgeme adımındaki kalan alma işlemi, 2^(nℓ) ≡ −1 özelliğinden yararlanan kaydırma ve çıkarma işlemleriyle değiştirilerek Tablo 10'deki ikinci darboğaz giderilebilir.
-6. PQC-Drop'a karşı tarafın doğrulanması (iki ekranda karşılaştırılan kısa bir doğrulama kodu ya da ML-DSA imzası), alıcı onayı ve gelen dosya adı denetimi eklenmeli; ağ deneyi iki ayrı bilgisayar arasında, gerçek bir TLS oturumuyla ve bağımsız paket yakalama aracıyla yinelenmelidir.
+5. Tamsayıda indirgeme adımındaki kalan alma işlemi, 2^(nℓ) ≡ −1 özelliğinden yararlanan kaydırma ve çıkarma işlemleriyle değiştirilerek Tablo 10'daki ikinci darboğaz giderilebilir.
+6. PQC-Drop’a karşı tarafı doğrulama ve alıcı onayı eklenmeli, gelen dosya adı denetimi güçlendirilmelidir. E5 farklı dosya boyutları ve ağ koşullarında yinelenebilir.
+7. 16–32 bit aralığında saf tamsayı çarpımı her genişlikte ölçülerek Karatsuba alt çarpımlarının boyutlarıyla süre arasındaki ilişki sınanabilir. Kaydırılmış işaretsiz 23 bitlik varyantla tek polinom çarpımı da ölçülerek merkezlemenin etkisi daha doğrudan karşılaştırılabilir.
 
 ## Kaynaklar
 
@@ -452,7 +444,15 @@ Bos, J. W., Renes, J. ve van Vredendaal, C. (2022). Post-quantum cryptography wi
 
 Harvey, D. (2009). Faster polynomial multiplication via multipoint Kronecker substitution. *Journal of Symbolic Computation, 44*(10), 1502–1510.
 
+Hoeffding, W. (1963). Probability inequalities for sums of bounded random variables. *Journal of the American Statistical Association, 58*(301), 13–30. https://doi.org/10.1080/01621459.1963.10500830
+
+Kannwischer, M. J., Rijneveld, J., Schwabe, P. ve Stoffelen, K. (2019). *pqm4: Testing and benchmarking NIST PQC on ARM Cortex-M4* (Rapor No. 2019/844). IACR Cryptology ePrint Archive. https://eprint.iacr.org/2019/844
+
+Karatsuba, A. ve Ofman, Y. (1962). Multiplication of many-digital numbers by automatic computers. *Doklady Akademii Nauk SSSR, 145*(2), 293–294. https://www.mathnet.ru/eng/dan26729
+
 Kronecker, L. (1882). Grundzüge einer arithmetischen Theorie der algebraischen Grössen. *Journal für die reine und angewandte Mathematik, 92*, 1–122.
+
+Langlois, A. ve Stehlé, D. (2015). Worst-case to average-case reductions for module lattices. *Designs, Codes and Cryptography, 75*(3), 565–599. https://doi.org/10.1007/s10623-014-9938-4
 
 Mosca, M. (2018). Cybersecurity in an era with quantum computers: Will we be ready? *IEEE Security & Privacy, 16*(5), 38–41.
 
@@ -460,6 +460,12 @@ National Institute of Standards and Technology. (2024). *Module-lattice-based ke
 
 National Institute of Standards and Technology. (t.y.). *ACVP-Server: ML-KEM test vectors* [Veri seti]. https://github.com/usnistgov/ACVP-Server
 
+Pollard, J. M. (1971). The fast Fourier transform in a finite field. *Mathematics of Computation, 25*(114), 365–374. https://doi.org/10.1090/S0025-5718-1971-0301966-0
+
+Python Software Foundation. (2023). *CPython 3.11.2: Objects/longobject.c* [Kaynak kodu]. https://github.com/python/cpython/blob/v3.11.2/Objects/longobject.c
+
 Schönhage, A. (1982). Asymptotically fast algorithms for the numerical multiplication and division of polynomials with complex coefficients. J. Calmet (Ed.), *Computer Algebra (EUROCAM '82)* içinde (Lecture Notes in Computer Science, Cilt 144, s. 3–15). Springer.
 
 Shor, P. W. (1994). Algorithms for quantum computation: Discrete logarithms and factoring. *Proceedings 35th Annual Symposium on Foundations of Computer Science* içinde (s. 124–134). IEEE.
+
+Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association, 22*(158), 209–212. https://doi.org/10.1080/01621459.1927.10502953

@@ -84,7 +84,7 @@ Her aşamanın bir **çıkış kriteri** var. Kriter sağlanmadan sonraki aşama
 - **Çıkış:** iki makine arası aktarım çalışıyor; rapora pcap özeti + ekran görüntüsü + ölçüm girecek kadar.
 
 ### Aşama 6 — Rapor (16 – 31 Ara)
-- [x] Taslak 0 (30 Eki): [taslakfable.md](taslakfable.md) — örnek raporların düzeniyle; `[…]` yerleri doldurulacak
+- [x] Taslak 0 (30 Eki): Git geçmişinde. Güncel metin [2204-A proje raporunda](08-proje-raporu-2204a.md).
 - [ ] [analiz-fable.md](analiz-fable.md)'deki "karar sizin" maddeleri: kaynak doğrulama (02'deki ✘'ler), YZ beyanı (S3),
       kategori (S4), E5 gerçek kayıt, E3.5
 - [ ] Taslak 1: 22 Ara · danışman okuması: 23–26 Ara · son hali: 31 Ara

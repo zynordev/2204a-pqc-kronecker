@@ -70,20 +70,11 @@ sequenceDiagram
 
 Ağdan geçen her bayt şifreli parçalardır. Anahtar hiç ağa çıkmaz, yalnızca KEM kapsülü gider.
 
-## Kanıt: şifreli mi gerçekten?
+## Dosya aktarımı deneyi
 
-Aynı 16 KB'lık içerik üç şekilde gerçek TCP soketiyle yollandı ve `.pcap` olarak kaydedildi ([deney 05](experiments/05-ag-analizi/sonuc.md)):
+[E5 Wi-Fi ölçümünde](experiments/05-ag-analizi/wifi-sonuc.md) Raspberry Pi 5’ten dizüstüne aynı 16.384 baytlık dosya HTTP, TLS 1.3 ve PQC-Drop ile üçer kez gönderildi. Dokuz aktarımın tamamında SHA-256 özeti eşleşti. Bağımsız paket yakalamasında test metni HTTP’de üç kez, TLS 1.3 ve PQC-Drop’ta sıfır kez bulundu.
 
-| | Düz HTTP | TLS 1.3 | **PQC-Drop** |
-|---|:---:|:---:|:---:|
-| Shannon entropisi (maks. 8) | 4,130 | 7,989 | **7,992** |
-| Wireshark'ta düz metin araması | ⚠️ ifşa | ✅ 0 eşleşme | ✅ 0 eşleşme |
-| Açık anahtar boyutu | — | 32 bayt | 1184 bayt |
-| Kuantuma karşı (Shor) | yok | ❌ kırılır (X25519) | 🛡️ dirençli (kafes tabanlı) |
-| Toplam trafik | 16 493 B | 16 435 B | 18 684 B |
-
-Entropi 8'e ne kadar yakınsa veri o kadar rastgele görünür, yani okunabilir bir şey sızmıyor. Bedeli: TLS 1.3'e göre ~2,2 KB ek trafik (1184 baytlık açık anahtar + 1088 baytlık kapsül).
-Kendin de bakabilirsin: `tcpdump -r experiments/05-ag-analizi/pqcdrop_gercek.pcap`
+[İlk yerel döngü ölçümü](experiments/05-ag-analizi/sonuc.md) ayrıca belgelenmiştir.
 
 ## Altındaki fikir: Kronecker ikamesi
 
@@ -198,7 +189,7 @@ experiments/    00 ön ölçüm · 01 doğruluk · 02 teori · 03 güvenlik · 0
 docs/           teori, literatür, raporlar, kararlar (ADR)
 ```
 
-Daha derin okumak için: [teori ve ispatlar](docs/04-teori.md) · [sadeleştirilmiş rapor](docs/rapor-sade.md) · [literatür](docs/02-literatur.md) · [IoT mimarisi](docs/mimari-iot.md)
+Daha derin okumak için: [teori ve ispatlar](docs/04-teori.md) · [2204-A proje raporu](docs/08-proje-raporu-2204a.md) · [literatür](docs/02-literatur.md) · [IoT mimarisi](docs/mimari-iot.md)
 
 ---
 

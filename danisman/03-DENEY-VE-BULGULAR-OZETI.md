@@ -85,28 +85,6 @@ Bu doküman, TÜBİTAK 2204-A projesi kapsamında yürütülen 5 ana deneysel ç
 
 ---
 
-## 5. Deney 5 (E5) — Gerçek Ağ Paket Analizi ve PQC-Drop Prototipi
+## 5. Deney 5 (E5) — Yerel döngüde PQC-Drop
 
-- **Amaç:** Geliştirilen Kronecker ML-KEM motorunu çalışan bir güvenli dosya aktarım aracına (PQC-Drop) dönüştürmek ve okul ağı üzerinde Wireshark ile paket analizi yapmak.
-- **Yöntem:**
-  - `pqcdrop`: İstemci-sunucu mimarili, ML-KEM-768 ile anahtar değişimi yapıp ardından HKDF ile AES-256-GCM anahtarı türeten ve dosyaları 64 KB bloklarla şifreleyen bir araç kodlandı.
-  - Düz HTTP, Standart TLS 1.3 (X25519) ve PQC-Drop için gerçek TCP soketleri üzerinden 16 KB eşit yük aktarımı yapıldı.
-  - Ham paketler `.pcap` olarak kaydedildi ve Shannon entropisi ile metin sızıntısı analiz edildi.
-- **Bulgular:**
-
-| Metrik | Düz HTTP | Standart TLS 1.3 (ECDHE) | PQC-Drop (Bizim Yöntem) |
-| :--- | :---: | :---: | :---: |
-| **El Sıkışma Mekanizması** | Yok | ECDHE (X25519) | **NIST FIPS 203 (ML-KEM-768)** |
-| **Açık Anahtar Boyutu** | 0 Bayt | 32 Bayt | **1184 Bayt** |
-| **Shannon Entropisi (Maks: 8.0)** | 4.130 bit/bayt | 7.991 bit/bayt | **7.989 bit/bayt** |
-| **Wireshark Açık Metin Araması** | ⚠️ Açık Metin İfşa | ✓ 0 Eşleşme (Gizli) | ✓ **0 Eşleşme (Gizli)** |
-| **Klasik Güvenlik** | 0 bit | 128 bit | **192 bit (NIST Kat 3)** |
-| **Kuantum Güvenlik (Shor)** | Savunmasız | ❌ **0 bit (Kırılır)** | 🛡️ **192 bit (TAM DİRENÇ)** |
-| **'Şimdi Depola, Sonra Çöz'** | Anında Okunur | ⚠️ **Kritik Risk** | 🛡️ **Sıfır Risk** |
-
-### Grafikler:
-![E5 Ağ Entropisi ve Boyutu](grafikler/grafik_entropi_ve_boyut.png)
-*Şekil 6: Shannon Entropisi ve Açık Anahtar Yükü Karşılaştırması.*
-
-![E5 Kuantum Güvenlik Kıyaslaması](grafikler/grafik_kuantum_guvenlik.png)
-*Şekil 7: Klasik ve Kuantum Güvenlik Seviyeleri Karşılaştırması.*
+[E5 Wi-Fi ölçümünde](../experiments/05-ag-analizi/wifi-sonuc.md) Pi 5’ten dizüstüne yapılan dokuz aktarımın tamamında kaynakla alıcı dosyasının SHA-256 özeti eşleşti. Bağımsız paket yakalamasında test metni HTTP’de 3/3, TLS 1.3 ve PQC-Drop’ta 0/3 kez bulundu. [İlk yerel döngü ölçümü ayrıca belgelenmiştir.](../experiments/05-ag-analizi/sonuc.md)

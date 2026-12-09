@@ -1,5 +1,8 @@
 # Repo Analizi ve Eleştirisi — 2026-10-30
 
+> Bu inceleme önceki depo sürümüne aittir. E5’in güncel kapsamı için [deney kaydına](../experiments/05-ag-analizi/sonuc.md) bakınız.
+
+
 *Kapsam: `asama-4` dalı (HEAD `3be21d0`) + `main`'deki literatür notu. Okunan: 00–07 dokümanları, ADR'ler, kayıtlar,
 kod okuma rehberleri, tartışma, `src/pqc/*` (14 dosya), 5 deney (betik + sonuç + CSV), testler, araçlar, CI,
 `docs/ornekler/` altındaki iki derece almış rapor. Doğrulama: CSV'ler yeniden hesaplandı, entropi simülasyonu yapıldı.*
