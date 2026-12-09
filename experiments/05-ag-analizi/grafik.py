@@ -1,5 +1,6 @@
 """E5 uygulama baytlarının entropisini ve açık anahtar boyutunu çizer."""
 
+import argparse
 import csv
 import pathlib
 
@@ -11,13 +12,13 @@ import matplotlib.pyplot as plt
 DIZIN = pathlib.Path(__file__).parent
 
 
-def ciz_grafikler():
+def ciz_grafikler(cikis: pathlib.Path = DIZIN):
     plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
     plt.rcParams["font.family"] = "DejaVu Sans"
     plt.rcParams["font.size"] = 10
 
     # veri.csv'den dinamik veri okuma
-    csv_yolu = DIZIN / "veri.csv"
+    csv_yolu = cikis / "veri.csv"
     if not csv_yolu.is_file():
         raise FileNotFoundError(f"{csv_yolu} bulunamadı! Önce calistir.py çalıştırılmalıdır.")
 
@@ -59,12 +60,13 @@ def ciz_grafikler():
     ax2.set_ylim(0, 1400)
 
     plt.tight_layout()
-    cikis1 = DIZIN / "grafik_entropi_ve_boyut.png"
+    cikis1 = cikis / "grafik_entropi_ve_boyut.png"
     plt.savefig(cikis1, dpi=300)
     plt.close()
     print(f"✓ Grafik 1 dinamik olarak üretildi: {cikis1}")
 
 
-
 if __name__ == "__main__":
-    ciz_grafikler()
+    argumanlar = argparse.ArgumentParser(description=__doc__)
+    argumanlar.add_argument("--cikis", type=pathlib.Path, default=DIZIN, help="Ölçüm çıktılarının dizini")
+    ciz_grafikler(argumanlar.parse_args().cikis)

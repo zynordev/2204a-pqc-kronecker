@@ -15,4 +15,11 @@ Aynı 16.384 baytlık içerik, tek bilgisayarın yerel döngü arayüzünde TCP 
 
 Önceki TLS satırındaki baytlar, TLS soketinden kaydedilmek yerine rastgele bir anahtarla ayrıca üretilmiştir. Satır ve ilgili dosya ölçüm kayıtlarından çıkarılmıştır.
 
-Tekrarlamak için depo kökünden `python experiments/05-ag-analizi/calistir.py --cikis /tmp/e5-yeni-olcum` komutunu çalıştırın. Şifreli baytlar ve entropi yeni anahtar üretimine bağlı olarak değişebilir.
+Ölçümü tekrarlamak ve yeni veriden grafik üretmek için depo kökünden çalıştırın.
+
+```bash
+python experiments/05-ag-analizi/calistir.py --cikis /tmp/e5-yeni-olcum
+python experiments/05-ag-analizi/grafik.py --cikis /tmp/e5-yeni-olcum
+```
+
+Şifreli baytlar ve entropi yeni anahtar üretimine bağlı olarak değişebilir.
