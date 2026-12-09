@@ -151,10 +151,11 @@ Doğruluk üç bağımsız kaynağa karşı sınanmıştır: NIST'in resmî test
 
 ### 3.7. Deneyler Nerede, Neyle ve Nasıl Yapıldı?
 
-**Kullanılan cihazlar.** Deneyler üç gerçek cihazda yapılmıştır; hiçbiri sanal makine ya da bulut sunucusu değildir:
+**Kullanılan cihazlar.**
 
 - **Raspberry Pi 5:** Kredi kartı boyutunda, 64 bit ARM işlemcili küçük bir bilgisayardır. Doğruluk deneyleri (E1) bunda, Python 3.13.5 ile yapılmıştır. 10.000 rastgele örneğin sekiz varyantla denetlenmesi 405 saniye sürmüştür.
 - **Masaüstü bilgisayar (Intel Core i3-14100 işlemci, Linux):** Teori, performans ve güvenlik deneyleri (E2, E3, E4) bunda, Python 3.11.2 ile yapılmıştır. Ek performans ölçümü (E3-ek) ise ikinci bir x86-64 bilgisayarda Python 3.14.8 ile yapılmıştır. Deney kaydında bu bilgisayarın işlemci modeli belirtilmemiştir.
+- **HP Victus dizüstü (Intel Core i7-14700HX, Linux):** E5’in Wi-Fi ölçümünde Raspberry Pi 5’ten gelen dosyaları almış ve paketleri kaydetmiştir.
 - **ESP32 geliştirme kartı (ESP32-D0WD-V3):** Akıllı ev cihazlarında kullanılan türden, 80 MHz'de çalışan küçük bir mikrodenetleyicidir. Çarpım kodu C++ ile yazılıp karta yüklenmiştir (E6).
 
 ESP32 kodu dışındaki bütün yazılım Python ile yazılmıştır. Kod, ölçüm betikleri ve ham sonuç dosyaları (CSV) proje deposunda bulunmaktadır.
@@ -181,7 +182,7 @@ ESP32 kodu dışındaki bütün yazılım Python ile yazılmıştır. Kod, ölç
 | E3 | Büyük tamsayı çarpımı (15.000 tekrar), tek polinom çarpımı (1000), adım adım süre dağılımı, ML-KEM'in tamamı (100) | Intel Core i3-14100, Python 3.11 |
 | E3-ek | Tek polinom çarpımı ve ML-KEM'in tamamı (500 tekrar), Python bellek tahsisi | x86-64 bilgisayar, Python 3.14.8 |
 | E4 | ℓ = 18 … 22 için 1500 gizli vektör; 150 ML-KEM-512 anahtarı | Intel Core i3-14100, Python 3.11 |
-| E5 | 16.384 baytlık içeriğin şifresiz ve PQC-Drop akışıyla aktarımı | Tek bilgisayar, yerel döngü arayüzü |
+| E5 | Aynı 16.384 baytlık dosya, HTTP, TLS 1.3 ve PQC-Drop ile üçer aktarım | Raspberry Pi 5 → HP Victus dizüstü, Wi-Fi |
 | E6 | Çarpımın iki biçiminin çevrim sayısı (100 çalıştırma) | ESP32-D0WD-V3, 80 MHz, C++ |
 
 **E2.** Seriler ML-KEM'de gerçekten oluşan durumlardır: tek çarpım (η = 3 ve η = 2) ve k = 2, 3, 4 terimli toplamlar; her biri hem tam açma (511 dilim) hem tamsayıda indirgeme (256 dilim) ile. Her denemede dilimlerin kesin değerleri 40 bitlik genişlikle hesaplanmış ve o deneme için gereken en küçük taban kaydedilmiştir; böylece hata oranı yalnızca tam sayı ℓ değerlerinde değil, sürekli bir eksende de ölçülmüştür. Oranlar için %95 Wilson güven aralığı kullanılmıştır (Wilson, 1927). Rastgele sayı tohumu sabittir.
@@ -377,20 +378,17 @@ Bu sonucun ölçüsü dikkatle verilmelidir. Deneyde, gerçek dağılımdan örn
 
 ### 4.5. PQC-Drop ve Ağ Üzerindeki Görünüm (E5)
 
-PQC-Drop ile dosya aktarımı, otomatik testlerde aynı bilgisayardaki iki uç arasında gönderilen ve alınan dosyanın bayt bayt eşleşmesiyle doğrulanmış; masaüstü ve terminal arayüzleri bir dizüstü bilgisayar ile Raspberry Pi 5 arasında kablolu ve kablosuz ağda denenmiştir.
+16.384 baytlık bir test dosyası, Raspberry Pi 5’ten dizüstüne Wi-Fi üzerinden HTTP, TLS 1.3 ve PQC-Drop ile üçer kez gönderilmiştir. Dizüstünde `tcpdump` ile paketler kaydedilmiş, alınan her dosyanın SHA-256 özeti kaynakla karşılaştırılmış ve yeniden birleştirilen TCP akışında test metni aranmıştır. TLS oturumları X25519MLKEM768 hibrit anahtar grubunu kullanmıştır.
 
-E5’te aynı 16.384 baytlık içerik, tek bilgisayarın yerel döngü arayüzünde HTTP ve PQC-Drop deney akışıyla gönderilmiştir (Tablo 14). Sayım uygulama verisini kapsar. PQC-Drop akışındaki 2300 ek baytın 2272’si açık anahtar ve kapsüldür.
+**Tablo 14.** Wi-Fi üzerinden aktarılan aynı dosya için paket yakalama sonuçları
 
-**Tablo 14.** Aynı 16.384 baytlık içerik için yerel soketteki uygulama verisi
+| Ölçüt | HTTP | TLS 1.3 | PQC-Drop |
+|---|:---:|:---:|:---:|
+| Kaynakla eşleşen dosya özeti | 3/3 | 3/3 | 3/3 |
+| Test metni bulunan TCP akışı | 3/3 | 0/3 | 0/3 |
+| TCP veri yükü (ortanca, bayt) | 16.599 | 21.190 | 18.854 |
 
-| Ölçüt | Şifresiz HTTP | PQC-Drop akışı |
-|---|:---:|:---:|
-| Toplam bayt | 16.493 | 18.684 |
-| İçerik dışındaki bayt | 109 | 2300 |
-| Açık metin araması | bulundu | bulunamadı |
-| Bayt entropisi (en çok 8) | 4,130 | 7,992 |
-
-Entropi kaydedilen baytların dağılımını özetler. Raspberry Pi ile dizüstü arasında bağımsız paket yakalama yapılmamıştır.
+Bayt sayısı, el sıkışma ve uygulama verisi dâhil iki yöndeki yeniden birleştirilmiş TCP veri yüküdür.
 
 ### 4.6. ESP32’de 32 Bitlik Toplayıcıyla Polinom Çarpımı (E6)
 
@@ -418,11 +416,11 @@ ESP32’de katsayı çarpımlarını biriktiren iki yöntem karşılaştırılm�
 2. 32 bitlik karşılaştırma tabanı en yalın uygulamadır; küçük çarpanı kaydıran işaretsiz bir uygulama 23 bitle çalışır (3.3). Merkezlemenin buna göre kazancı bir bittir.
 3. Uygulama sabit zamanlı değildir; işlem süresi verilere bağlı olabilir (bkz. Bernstein ve ark., 2024). Bunun bilgi sızdırıp sızdırmadığı incelenmemiştir.
 4. H4 deneyinde eşik çevresi yapay vektörlerle taranmış, girdi gizli vektör bilinerek kurulmuş ve kapsül açmanın tamamı çalıştırılmamıştır.
-5. E5 tek bilgisayarın yerel döngü arayüzünde yapılmıştır. Eski TLS satırı yapay olarak üretilmiş baytlara dayanıyordu. Tablo 14 uygulama düzeyinde kaydedilen iki akışla sınırlıdır. Bağımsız paket yakalama yapılmamıştır.
+5. E5 bir Wi-Fi ağı, tek dosya boyutu ve yöntem başına üç tekrarla sınırlıdır. Metin araması, kaydedilen akışlarda seçilen test dizisinin görünürlüğünü ölçer.
 6. ESP32 ölçümü tek girdiyle ve yalnızca çarpım düzeyindedir; büyük tamsayı paketlemesini içermez.
 7. PQC-Drop bir araştırma prototipidir. Açık anahtarın kime ait olduğu doğrulanmadığından araya giren etkin bir saldırgana karşı koruma sağlamaz; alıcı gelen dosyayı kullanıcıya sormadan kabul eder ve gelen dosya adı ile boyut bilgisine yönelik denetimler yeterli değildir. Bağımsız bir güvenlik incelemesinden geçmemiştir.
 
-**Yapay zekâ kullanımı.** Çalışmada kod yazımı, grafiklerin hazırlanması ve metnin dil düzenlemesinde üretken yapay zekâ araçlarından destek alınmıştır. Deneyler proje ekibi tarafından çalıştırılmış, sonuçlar ham verilerle karşılaştırılarak denetlenmiştir.
+**Yapay zekâ kullanımı.** Çalışmada kod yazımı, grafiklerin hazırlanması ve metnin dil düzenlemesinde üretken yapay zekâ araçlarından destek alınmıştır. Bu destek, E5’in Wi-Fi tekrarında deneyin yürütülmesini ve paket kayıtlarının çözümlenmesini de kapsamıştır.
 
 ## 6. Öneriler
 
@@ -431,7 +429,7 @@ ESP32’de katsayı çarpımlarını biriktiren iki yöntem karşılaştırılm�
 3. Her dilimin gerçek taşma olasılığı p_k ise, dilimler bağımlı olsa bile en az bir taşmanın olasılığı Σ p_k’yı aşamaz. Gelecek bir deneyde, her dilim içindeki bağımsız ve sınırlı terimlere Hoeffding (1963) eşitsizliği uygulanarak normal yaklaşım gerektirmeyen bir üst sınır hesaplanabilir. Ölçüm örneklemi de seyrek hataları yakalayacak biçimde genişletilebilir.
 4. Sınırın altındaki genişliklerde kapsül açma işleminin tamamı çalıştırılarak hatanın dışarıdan gözlenip gözlenemediği (anahtar uyuşmazlığı, süre farkı) ölçülmelidir.
 5. Tamsayıda indirgeme adımındaki kalan alma işlemi, 2^(nℓ) ≡ −1 özelliğinden yararlanan kaydırma ve çıkarma işlemleriyle değiştirilerek Tablo 10'daki ikinci darboğaz giderilebilir.
-6. PQC-Drop'a karşı tarafın doğrulanması (iki ekranda karşılaştırılan kısa bir doğrulama kodu ya da ML-DSA imzası), alıcı onayı ve gelen dosya adı denetimi eklenmeli; ağ deneyi iki ayrı bilgisayar arasında, gerçek bir TLS oturumuyla ve bağımsız paket yakalama aracıyla yinelenmelidir.
+6. PQC-Drop’a karşı tarafı doğrulama ve alıcı onayı eklenmeli, gelen dosya adı denetimi güçlendirilmelidir. E5 farklı dosya boyutları ve ağ koşullarında yinelenebilir.
 7. 16–32 bit aralığında saf tamsayı çarpımı her genişlikte ölçülerek Karatsuba alt çarpımlarının boyutlarıyla süre arasındaki ilişki sınanabilir. Kaydırılmış işaretsiz 23 bitlik varyantla tek polinom çarpımı da ölçülerek merkezlemenin etkisi daha doğrudan karşılaştırılabilir.
 
 ## Kaynaklar

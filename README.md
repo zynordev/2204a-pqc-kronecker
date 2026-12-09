@@ -70,17 +70,11 @@ sequenceDiagram
 
 Ağdan geçen her bayt şifreli parçalardır. Anahtar hiç ağa çıkmaz, yalnızca KEM kapsülü gider.
 
-## Yerel döngü deneyi
+## Dosya aktarımı deneyi
 
-[Deney 05](experiments/05-ag-analizi/sonuc.md), aynı 16.384 baytlık içeriğin HTTP ve PQC-Drop deney akışıyla aktarımını tek bilgisayarda karşılaştırır.
+[E5 Wi-Fi ölçümünde](experiments/05-ag-analizi/wifi-sonuc.md) Raspberry Pi 5’ten dizüstüne aynı 16.384 baytlık dosya HTTP, TLS 1.3 ve PQC-Drop ile üçer kez gönderildi. Dokuz aktarımın tamamında SHA-256 özeti eşleşti. Bağımsız paket yakalamasında test metni HTTP’de üç kez, TLS 1.3 ve PQC-Drop’ta sıfır kez bulundu.
 
-| Ölçüt | Düz HTTP | PQC-Drop deney akışı |
-|---|---:|---:|
-| Uygulama düzeyinde kaydedilen veri | 16.493 bayt | 18.684 bayt |
-| Aranan metin | bulundu | bulunamadı |
-| Shannon entropisi (bit/bayt) | 4,130 | 7,992 |
-
-Sayımlar uygulama düzeyindedir. PCAP dosyalarındaki Ethernet, IP ve TCP başlıkları betikle oluşturulmuştur. Entropi tek başına güvenlik kanıtı değildir.
+[İlk yerel döngü ölçümü](experiments/05-ag-analizi/sonuc.md) ayrıca belgelenmiştir.
 
 ## Altındaki fikir: Kronecker ikamesi
 

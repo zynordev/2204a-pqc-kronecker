@@ -87,4 +87,4 @@ Bu doküman, TÜBİTAK 2204-A projesi kapsamında yürütülen 5 ana deneysel ç
 
 ## 5. Deney 5 (E5) — Yerel döngüde PQC-Drop
 
-[E5 kaydı](../experiments/05-ag-analizi/sonuc.md) tek bilgisayarda HTTP ve PQC-Drop deney akışlarının uygulama düzeyinde karşılaştırmasını içerir. Bağımsız paket yakalama yapılmamıştır.
+[E5 Wi-Fi ölçümünde](../experiments/05-ag-analizi/wifi-sonuc.md) Pi 5’ten dizüstüne yapılan dokuz aktarımın tamamında kaynakla alıcı dosyasının SHA-256 özeti eşleşti. Bağımsız paket yakalamasında test metni HTTP’de 3/3, TLS 1.3 ve PQC-Drop’ta 0/3 kez bulundu. [İlk yerel döngü ölçümü ayrıca belgelenmiştir.](../experiments/05-ag-analizi/sonuc.md)

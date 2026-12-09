@@ -1,5 +1,7 @@
 # Deney 05 · Yerel döngüde HTTP ve PQC-Drop akışı
 
+[Pi 5–dizüstü Wi-Fi ölçümü](wifi-sonuc.md) ayrı bir deney kaydındadır.
+
 Aynı 16.384 baytlık içerik, tek bilgisayarın yerel döngü arayüzünde TCP soketleriyle aktarıldı. Sayım, deney betiğinin kaydettiği uygulama baytlarını kapsar. PQC-Drop deney akışında ML-KEM-768 ve AES-GCM kullanıldı. Sunucunun iki baytlık `OK` yanıtı kayda alınmadığı için sayıma dahil edilmedi.
 
 | Ölçüt | Şifresiz HTTP | PQC-Drop deney akışı |
