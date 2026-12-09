@@ -420,7 +420,7 @@ ESP32’de katsayı çarpımlarını biriktiren iki yöntem karşılaştırılm�
 6. ESP32 ölçümü tek girdiyle ve yalnızca çarpım düzeyindedir; büyük tamsayı paketlemesini içermez.
 7. PQC-Drop bir araştırma prototipidir. Açık anahtarın kime ait olduğu doğrulanmadığından araya giren etkin bir saldırgana karşı koruma sağlamaz; alıcı gelen dosyayı kullanıcıya sormadan kabul eder ve gelen dosya adı ile boyut bilgisine yönelik denetimler yeterli değildir. Bağımsız bir güvenlik incelemesinden geçmemiştir.
 
-**Yapay zekâ kullanımı.** Çalışmada kod yazımı, grafiklerin hazırlanması ve metnin dil düzenlemesinde üretken yapay zekâ araçlarından destek alınmıştır. Bu destek, E5’in Wi-Fi tekrarında deneyin yürütülmesini ve paket kayıtlarının çözümlenmesini de kapsamıştır.
+**Yapay zekâ kullanımı.** Kod yazımı, grafiklerin hazırlanması ve metnin dil düzenlemesinde üretken yapay zekâ araçlarından destek alınmıştır. E5'in Wi-Fi ölçümünde deney düzeneği, kullanılacak araçlar (tcpdump, TShark) ve ölçütler proje ekibi tarafından belirlenmiş; komutların çalıştırılması ve kayıtların ayrıştırılması ekibin yönlendirmesiyle bir yapay zekâ ajanına yaptırılmış, sonuçlar ekip tarafından ham kayıtlarla denetlenmiştir.
 
 ## 6. Öneriler
 
