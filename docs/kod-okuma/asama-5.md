@@ -1,5 +1,7 @@
 # Kod Okuma ve Algoritma Rehberi — Aşama 5 (PQC-Drop ve Ağ Analizi)
 
+> E5’in güncel yöntemi ve ölçüm kapsamı [deney kaydında](../../experiments/05-ag-analizi/sonuc.md) yer alır. Aşağıdaki notlar önceki sürümü anlatır.
+
 *Kim için: Öğrenci A (Halil) ve Öğrenci B.*
 *Amaç: PQC-Drop aracının kriptografik mimarisini, soket protokolünü ve ağ paket analizini adım adım kavramak.*
 

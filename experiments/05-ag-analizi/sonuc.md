@@ -1,26 +1,18 @@
-# Deney 05: Gerçek Ağ Soketleri ve Wireshark PCAP Paket Analizi
+# Deney 05 · Yerel döngüde HTTP ve PQC-Drop akışı
 
-## 1. Deney Metodolojisi ve Dürüst Yaklaşım
-Bu deneyde bellek içi kurgu veya simülasyon yerine, yerel ağ arayüzü üzerinde gerçek TCP soketleri açılmış ve birebir aynı 16.384 baytlık (16 KB) veri yükü aktarılmıştır. Kablodan geçen ham TCP akışı standart Wireshark/tcpdump PCAP dosyaları olarak diske kaydedilmiştir.
+Aynı 16.384 baytlık içerik, tek bilgisayarın yerel döngü arayüzünde TCP soketleriyle aktarıldı. Sayım, deney betiğinin kaydettiği uygulama baytları üzerindedir. PQC-Drop sütunu, prototipin ML-KEM-768 ve AES-GCM kullanan deney akışına aittir. Bütün prototipin ağ üzerinden bağımsız ölçümünü temsil etmez.
 
-**Örneklem Boyutu Düzeltmesi:** Önceki taslakta yer alan 7.03 vs 7.92 entropi farkı, küçük örneklemlerde (214 bayt) Shannon formülünün doğası gereği düşük çıkmasından kaynaklanan bir yanılsamaydı. Bu deneyde eşit 16 KB'lık örneklem kullanılarak bu metodolojik kusur düzeltilmiştir.
+| Ölçüt | Şifresiz HTTP | PQC-Drop deney akışı |
+|---|---:|---:|
+| Uygulama düzeyinde kaydedilen bayt | 16.493 | 18.684 |
+| Shannon entropisi (bit/bayt, en çok 8) | 4,130 | 7,992 |
+| Aranan metin | bulundu | bulunamadı |
+| Açık anahtar | 0 bayt | 1184 bayt |
 
-## 2. Ölçülen Değerler Tablosu
+[Ölçüm tablosundaki](veri.csv) değerler, kaydedilen iki akıştan hesaplanmıştır. Entropi, bayt dağılımını özetler ve tek başına güvenlik kanıtı değildir.
 
-| Metrik | Düz HTTP | Standart TLS 1.3 | PQC-Drop (Bizim Yöntem) |
-| :--- | :--- | :--- | :--- |
-| **Kategori** | Şifresiz | Klasik Şifreli | Kuantum Sonrası Korumalı |
-| **Test Veri Yükü** | 16.384 bayt | 16.384 bayt | 16.384 bayt |
-| **Toplam Ağ Trafiği** | 16493 bayt | 16435 bayt | 18684 bayt |
-| **Shannon Entropisi** | 4.130 / 8.00 | 7.989 / 8.00 | 7.992 / 8.00 |
-| **Wireshark Metin Araması** | ⚠️ Açık Metin İfşa | ✓ 0 Eşleşme | ✓ 0 Eşleşme |
-| **Açık Anahtar Boyutu** | 0 bayt | 32 bayt | 1184 bayt |
-| **Kuantum Güvenlik (Shor)** | Yok | ❌ Kırılır (X25519) | 🛡️ Kırılmaz (M-LWE Kafes) |
-| **PCAP Dosyası** | `http_gercek.pcap` | `tls_gercek.pcap` | `pqcdrop_gercek.pcap` |
+[HTTP](http_yeniden_olusturulmus.pcap) ve [PQC-Drop](pqcdrop_yeniden_olusturulmus.pcap) PCAP dosyaları, uygulamanın kaydettiği baytları gösterir. Ethernet, IP ve TCP başlıkları betik tarafından eklenmiştir. Bağımsız bir paket yakalama yapılmamıştır.
 
-## 3. Wireshark Doğrulama Kanıtı
-Üretilen `.pcap` dosyaları `tcpdump -r` ve Wireshark ile incelenebilir:
-```bash
-tcpdump -r experiments/05-ag-analizi/pqcdrop_gercek.pcap
-```
-Bu komut, soket üzerinden akan gerçek Ethernet, IP ve TCP paket başlıklarını doğrular.
+Önceki TLS satırındaki baytlar, TLS soketinden kaydedilmek yerine rastgele bir anahtarla ayrıca üretilmiştir. Satır ve ilgili dosya ölçüm kayıtlarından çıkarılmıştır.
+
+Tekrarlamak için depo kökünden `python experiments/05-ag-analizi/calistir.py --cikis /tmp/e5-yeni-olcum` komutunu çalıştırın. Şifreli baytlar ve entropi yeni anahtar üretimine bağlı olarak değişebilir.

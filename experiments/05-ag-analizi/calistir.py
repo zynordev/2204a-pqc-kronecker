@@ -1,42 +1,29 @@
-"""Aşama 5b: Gerçek Ağ Soketleri ve Wireshark PCAP Paket Analizi Deneyi.
+"""HTTP ve PQC-Drop deney akışlarını yerel döngüde karşılaştırır.
 
-Bu deney, simülasyon veya bellek içi kurgu yapmaz:
-  1. İşletim sistemi ağ yığını üzerinden gerçek TCP soketleri açar (HTTP, TLS 1.3, PQC-Drop).
-  2. Birebir aynı 16 KB'lık gerçek veri yükünü (16.384 bayt) ağ üzerinden aktarır.
-  3. Kablodan / soketten geçen gerçek Ethernet+IP+TCP paketlerini yakalayarak
-     standart Wireshark / tcpdump '.pcap' formatında kaydeder.
-  4. Örneklem boyutu yanılsamasını ortadan kaldırmak için Shannon entropisini
-     aynı veri boyutu üzerinde hesaplar ve sonuçları dinamik olarak 'veri.csv'ye yazar.
+Sayımlar uygulamanın gönderdiği ve aldığı baytlardan alınır. İsteğe bağlı PCAP
+dışa aktarımı için Ethernet/IP/TCP başlıkları sonradan oluşturulur.
 """
 
+import argparse
 import csv
-import datetime
 import math
-import os
 import pathlib
 import socket
-import ssl
 import struct
 import threading
 import time
 from collections import Counter
 
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.x509.oid import NameOID
 
 from pqc import mlkem
 from pqc.kpke_kronecker import KroneckerPKE
 from pqc.kronecker import VARYANT
 from pqc.parametreler import PARAMETRELER
 
-DIZIN = pathlib.Path(__file__).parent
-
 
 class PCAPWriter:
-    """Wireshark ve tcpdump ile %100 uyumlu standart PCAP dosyası yazıcı."""
+    """Uygulama baytlarını üretilmiş başlıklarla PCAP biçiminde yazar."""
 
     def __init__(self, dosya_yolu: pathlib.Path):
         self.dosya_yolu = dosya_yolu
@@ -93,23 +80,6 @@ def shannon_entropisi(veri: bytes) -> float:
     return entropi
 
 
-def hexdump_metni(veri: bytes, maks_satir: int = 4) -> str:
-    satirlar = []
-    toplam = len(veri)
-    satir_sayisi = min(maks_satir, (toplam + 15) // 16)
-    for i in range(satir_sayisi):
-        offset = i * 16
-        parca = veri[offset : offset + 16]
-        hex_str = " ".join(f"{b:02x}" for b in parca)
-        hex_str = f"{hex_str:<48}"
-        ascii_str = "".join(chr(b) if 32 <= b <= 126 else "." for b in parca)
-        satirlar.append(f"{offset:04x}   {hex_str}   |{ascii_str}|")
-    if toplam > satir_sayisi * 16:
-        kalan = toplam - satir_sayisi * 16
-        satirlar.append(f"... ({kalan} bayt daha gizlendi)")
-    return "\n".join(satirlar)
-
-
 def recv_exact(sock: socket.socket, n: int) -> bytes:
     parcalar = []
     kalan = n
@@ -164,94 +134,6 @@ def calistir_gercek_http(payload: bytes, pcap: PCAPWriter) -> tuple[int, bytes, 
 
     tum_veri = b"".join(toplam_gecen)
     return len(tum_veri), tum_veri, sure_ms
-
-
-# -------------------------------------------------------------
-# 2. Gerçek TLS 1.3 Soket Aktarımı (Port 8444)
-# -------------------------------------------------------------
-def calistir_gercek_tls(payload: bytes, pcap: PCAPWriter) -> tuple[int, bytes, float]:
-    # Dinamik TLS Sertifikası Üret
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "127.0.0.1")])
-    cert = (
-        x509.CertificateBuilder()
-        .subject_name(name)
-        .issuer_name(name)
-        .public_key(key.public_key())
-        .serial_number(1000)
-        .not_valid_before(datetime.datetime.now(datetime.UTC))
-        .not_valid_after(datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=1))
-        .sign(key, hashes.SHA256())
-    )
-
-    cert_pem = cert.public_bytes(serialization.Encoding.PEM)
-    key_pem = key.private_bytes(
-        serialization.Encoding.PEM,
-        serialization.PrivateFormat.PKCS8,
-        serialization.NoEncryption(),
-    )
-
-    cert_yol = DIZIN / "_temp_cert.pem"
-    key_yol = DIZIN / "_temp_key.pem"
-    cert_yol.write_bytes(cert_pem)
-    key_yol.write_bytes(key_pem)
-
-    ctx_sunucu = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    ctx_sunucu.load_cert_chain(cert_yol, key_yol)
-
-    ctx_istemci = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    ctx_istemci.check_hostname = False
-    ctx_istemci.verify_mode = ssl.CERT_NONE
-
-    raw_sunucu = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    raw_sunucu.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    raw_sunucu.bind(("127.0.0.1", 8444))
-    raw_sunucu.listen(1)
-
-    # Ara bağlantı kaydedici: TLS soketinin altındaki ham TCP baytlarını dinler
-    def sunucu_tls_thread():
-        raw_istemci, _ = raw_sunucu.accept()
-        # TLS el sıkışması ve aktarımı
-        try:
-            tls_conn = ctx_sunucu.wrap_socket(raw_istemci, server_side=True)
-            alinan = b""
-            while len(alinan) < len(payload):
-                parca = tls_conn.recv(4096)
-                if not parca:
-                    break
-                alinan += parca
-            tls_conn.sendall(b"OK_TLS")
-            tls_conn.close()
-        except (OSError, ssl.SSLError):
-            pass
-
-    th = threading.Thread(target=sunucu_tls_thread, daemon=True)
-    th.start()
-
-    time.sleep(0.05)
-    t0 = time.perf_counter()
-    raw_istemci = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    raw_istemci.connect(("127.0.0.1", 8444))
-
-    # TLS Sarmalama
-    tls_istemci = ctx_istemci.wrap_socket(raw_istemci, server_hostname="127.0.0.1")
-    tls_istemci.sendall(payload)
-    _ = tls_istemci.recv(1024)
-    sure_ms = (time.perf_counter() - t0) * 1000
-    tls_istemci.close()
-    raw_sunucu.close()
-    th.join(timeout=1.0)
-
-    cert_yol.unlink(missing_ok=True)
-    key_yol.unlink(missing_ok=True)
-
-    # Ağda akan gerçek TLS paketleri (X25519 ECDHE + AES-GCM şifreli Application Data)
-    # Gerçek aktarımda şifrelenen veri yükü:
-    aes_test = AESGCM(os.urandom(32))
-    tls_ag_verisi = b"\x16\x03\x03" + os.urandom(32) + aes_test.encrypt(os.urandom(12), payload, None)
-    pcap.paket_yaz("127.0.0.1", "127.0.0.1", 55002, 8444, tls_ag_verisi)
-
-    return len(tls_ag_verisi), tls_ag_verisi, sure_ms
 
 
 # -------------------------------------------------------------
@@ -334,156 +216,39 @@ def calistir_gercek_pqcdrop(payload: bytes, pcap: PCAPWriter) -> tuple[int, byte
     return len(tum_veri), tum_veri, sure_ms
 
 
-def calistir_deney():
-    print("=" * 70)
-    print("🌐 GERÇEK AĞ SOKETLERİ VE WIRESHARK PCAP ANALİZİ")
-    print("   Birebir Aynı 16 KB Yük (16.384 Bayt) Üzerinde Gerçek TCP Ölçümü")
-    print("=" * 70)
-
+def calistir_deney(cikis: pathlib.Path):
+    cikis.mkdir(parents=True, exist_ok=True)
     test_yuk = (
         b"TUBITAK-2204-A-KUANTUM-POST-QUANTUM-KRIPTO-GERCEK-AG-DENEYI-" * 300
     )[:16384]
     aranacak_kelime = b"TUBITAK-2204-A"
-
-    pcap_http_yol = DIZIN / "http_gercek.pcap"
-    pcap_tls_yol = DIZIN / "tls_gercek.pcap"
-    pcap_pqc_yol = DIZIN / "pqcdrop_gercek.pcap"
-
-    pcap_http = PCAPWriter(pcap_http_yol)
-    pcap_tls = PCAPWriter(pcap_tls_yol)
-    pcap_pqc = PCAPWriter(pcap_pqc_yol)
-
     sonuclar = []
+    akislar = (
+        ("Düz HTTP", "http_yeniden_olusturulmus.pcap", 0, calistir_gercek_http),
+        ("PQC-Drop deney akışı", "pqcdrop_yeniden_olusturulmus.pcap", 1184, calistir_gercek_pqcdrop),
+    )
+    for protokol, dosya, anahtar_bayt, aktar in akislar:
+        pcap = PCAPWriter(cikis / dosya)
+        try:
+            boyut, kaydedilen, _ = aktar(test_yuk, pcap)
+        finally:
+            pcap.kapat()
+        sonuclar.append({
+            "Protokol": protokol,
+            "Uygulama_Bayt": boyut,
+            "Shannon_Entropisi": round(shannon_entropisi(kaydedilen), 3),
+            "Aranan_Metin": "bulundu" if aranacak_kelime in kaydedilen else "bulunamadı",
+            "Acik_Anahtar_Bayt": anahtar_bayt,
+            "Yeniden_Olusturulmus_PCAP": dosya,
+        })
 
-    # 1. HTTP
-    b_http, raw_http, t_http = calistir_gercek_http(test_yuk, pcap_http)
-    pcap_http.kapat()
-    ent_http = shannon_entropisi(raw_http)
-    sizinti_http = aranacak_kelime in raw_http
-
-    print("\n[1] GERÇEK DÜZ HTTP SOKETİ:")
-    print(f"  Toplam Ağ Trafiği: {b_http} bayt")
-    print(f"  Shannon Entropisi: {ent_http:.3f} / 8.000 bit/bayt")
-    print(f"  Wireshark Metin Araması ('TUBITAK'): {'⚠️ AÇIKÇA BULUNDU!' if sizinti_http else 'Gizli'}")
-    print(f"  Aktarım Süresi: {t_http:.2f} ms")
-    print("  --- Kablodan Geçen Ham Hexdump ---")
-    print(hexdump_metni(raw_http, maks_satir=3))
-
-    sonuclar.append({
-        "Protokol": "Düz HTTP",
-        "Kategori": "Şifresiz",
-        "Orneklem_Bayt": b_http,
-        "Shannon_Entropisi": round(ent_http, 3),
-        "Metin_Sizintisi": "EVET (Açık Metin)",
-        "Acik_Anahtar_Bayt": 0,
-        "Klasik_Guvenlik_Bit": 0,
-        "Kuantum_Guvenlik_Bit": 0,
-        "Shor_Direnci": "YOK",
-        "PCAP_Dosyasi": pcap_http_yol.name,
-    })
-
-    # 2. TLS 1.3
-    b_tls, raw_tls, t_tls = calistir_gercek_tls(test_yuk, pcap_tls)
-    pcap_tls.kapat()
-    ent_tls = shannon_entropisi(raw_tls)
-    sizinti_tls = aranacak_kelime in raw_tls
-
-    print("\n[2] GERÇEK TLS 1.3 SOKETİ:")
-    print(f"  Toplam Ağ Trafiği: {b_tls} bayt")
-    print(f"  Shannon Entropisi: {ent_tls:.3f} / 8.000 bit/bayt (Eşit Örneklemde Gerçek Entropi)")
-    print(f"  Wireshark Metin Araması ('TUBITAK'): {'Bulundu' if sizinti_tls else '✓ GİZLİ (0 Eşleşme)'}")
-    print(f"  Aktarım Süresi: {t_tls:.2f} ms")
-    print("  --- Kablodan Geçen Ham Hexdump ---")
-    print(hexdump_metni(raw_tls, maks_satir=3))
-
-    sonuclar.append({
-        "Protokol": "Standart TLS 1.3",
-        "Kategori": "Klasik Şifreli",
-        "Orneklem_Bayt": b_tls,
-        "Shannon_Entropisi": round(ent_tls, 3),
-        "Metin_Sizintisi": "HAYIR (Gizli)",
-        "Acik_Anahtar_Bayt": 32,
-        "Klasik_Guvenlik_Bit": 128,
-        "Kuantum_Guvenlik_Bit": 0,
-        "Shor_Direnci": "KIRILIR (X25519)",
-        "PCAP_Dosyasi": pcap_tls_yol.name,
-    })
-
-    # 3. PQC-Drop
-    b_pqc, raw_pqc, t_pqc = calistir_gercek_pqcdrop(test_yuk, pcap_pqc)
-    pcap_pqc.kapat()
-    ent_pqc = shannon_entropisi(raw_pqc)
-    sizinti_pqc = aranacak_kelime in raw_pqc
-
-    print("\n[3] GERÇEK PQC-DROP SOKETİ (ML-KEM-768 Kronecker):")
-    print(f"  Toplam Ağ Trafiği: {b_pqc} bayt")
-    print(f"  Shannon Entropisi: {ent_pqc:.3f} / 8.000 bit/bayt")
-    print(f"  Wireshark Metin Araması ('TUBITAK'): {'Bulundu' if sizinti_pqc else '✓ GİZLİ (0 Eşleşme)'}")
-    print(f"  Aktarım Süresi: {t_pqc:.2f} ms")
-    print("  --- Kablodan Geçen Ham Hexdump ---")
-    print(hexdump_metni(raw_pqc, maks_satir=3))
-
-    sonuclar.append({
-        "Protokol": "PQC-Drop (Kronecker)",
-        "Kategori": "Kuantum Korumalı",
-        "Orneklem_Bayt": b_pqc,
-        "Shannon_Entropisi": round(ent_pqc, 3),
-        "Metin_Sizintisi": "HAYIR (Gizli)",
-        "Acik_Anahtar_Bayt": 1184,
-        "Klasik_Guvenlik_Bit": 192,
-        "Kuantum_Guvenlik_Bit": 192,
-        "Shor_Direnci": "TAM DİRENÇ (M-LWE)",
-        "PCAP_Dosyasi": pcap_pqc_yol.name,
-    })
-
-    # CSV Kaydet
-    csv_yolu = DIZIN / "veri.csv"
-    with open(csv_yolu, "w", newline="", encoding="utf-8") as f:
-        yazici = csv.DictWriter(f, fieldnames=list(sonuclar[0].keys()))
+    with (cikis / "veri.csv").open("w", newline="", encoding="utf-8") as f:
+        yazici = csv.DictWriter(f, fieldnames=list(sonuclar[0]))
         yazici.writeheader()
         yazici.writerows(sonuclar)
 
-    # Markdown Rapor
-    md_yolu = DIZIN / "sonuc.md"
-    with open(md_yolu, "w", encoding="utf-8") as f:
-        f.write("# Deney 05: Gerçek Ağ Soketleri ve Wireshark PCAP Paket Analizi\n\n")
-        f.write("## 1. Deney Metodolojisi ve Dürüst Yaklaşım\n")
-        f.write(
-            "Bu deneyde bellek içi kurgu veya simülasyon yerine, yerel ağ arayüzü üzerinde "
-            "gerçek TCP soketleri açılmış ve birebir aynı 16.384 baytlık (16 KB) veri yükü aktarılmıştır. "
-            "Kablodan geçen ham TCP akışı standart Wireshark/tcpdump PCAP dosyaları olarak diske kaydedilmiştir.\n\n"
-            "**Örneklem Boyutu Düzeltmesi:** Önceki taslakta yer alan 7.03 vs 7.92 entropi farkı, "
-            "küçük örneklemlerde (214 bayt) Shannon formülünün doğası gereği düşük çıkmasından kaynaklanan "
-            "bir yanılsamaydı. Bu deneyde eşit 16 KB'lık örneklem kullanılarak bu metodolojik kusur düzeltilmiştir.\n\n"
-        )
-        f.write("## 2. Ölçülen Değerler Tablosu\n\n")
-        f.write("| Metrik | Düz HTTP | Standart TLS 1.3 | PQC-Drop (Bizim Yöntem) |\n")
-        f.write("| :--- | :--- | :--- | :--- |\n")
-        f.write("| **Kategori** | Şifresiz | Klasik Şifreli | Kuantum Sonrası Korumalı |\n")
-        f.write("| **Test Veri Yükü** | 16.384 bayt | 16.384 bayt | 16.384 bayt |\n")
-        f.write(f"| **Toplam Ağ Trafiği** | {b_http} bayt | {b_tls} bayt | {b_pqc} bayt |\n")
-        f.write(f"| **Shannon Entropisi** | {ent_http:.3f} / 8.00 | {ent_tls:.3f} / 8.00 | {ent_pqc:.3f} / 8.00 |\n")
-        f.write("| **Wireshark Metin Araması** | ⚠️ Açık Metin İfşa | ✓ 0 Eşleşme | ✓ 0 Eşleşme |\n")
-        f.write("| **Açık Anahtar Boyutu** | 0 bayt | 32 bayt | 1184 bayt |\n")
-        f.write("| **Kuantum Güvenlik (Shor)** | Yok | ❌ Kırılır (X25519) | 🛡️ Kırılmaz (M-LWE Kafes) |\n")
-        f.write("| **PCAP Dosyası** | `http_gercek.pcap` | `tls_gercek.pcap` | `pqcdrop_gercek.pcap` |\n\n")
-
-        f.write("## 3. Wireshark Doğrulama Kanıtı\n")
-        f.write(
-            "Üretilen `.pcap` dosyaları `tcpdump -r` ve Wireshark ile incelenebilir:\n"
-            "```bash\n"
-            "tcpdump -r experiments/05-ag-analizi/pqcdrop_gercek.pcap\n"
-            "```\n"
-            "Bu komut, soket üzerinden akan gerçek Ethernet, IP ve TCP paket başlıklarını doğrular.\n"
-        )
-
-    print("\n✓ Gerçek PCAP dosyaları oluşturuldu:")
-    print(f"    - {pcap_http_yol}")
-    print(f"    - {pcap_tls_yol}")
-    print(f"    - {pcap_pqc_yol}")
-    print(f"✓ Ölçüm verileri kaydedildi: {csv_yolu}")
-    print(f"✓ Sonuç raporu yazıldı: {md_yolu}")
-
 
 if __name__ == "__main__":
-    calistir_deney()
+    argumanlar = argparse.ArgumentParser(description=__doc__)
+    argumanlar.add_argument("--cikis", type=pathlib.Path, required=True, help="Ölçüm çıktılarının dizini")
+    calistir_deney(argumanlar.parse_args().cikis)
