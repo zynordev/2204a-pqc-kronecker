@@ -1,0 +1,26 @@
+# tohum=20261213 python=3.13.18 makine=x86_64
+
+== B1: Elle kurulmuş şifreli metin, tam Decaps (ML-KEM-512)
+   ℓ  | anahtar | iç m' bozuldu | Decaps çıktısı = J(z‖c) (sahte) | dar ℓ çıktısı = doğru ℓ çıktısı
+   18 |      40 |            29 |                              40 | 40
+   19 |      40 |            40 |                              40 | 40
+   20 |      40 |             1 |                              40 | 40
+   22 |      40 |             0 |                              40 | 40
+
+== B2: Dürüst şifreli metinlerle Decaps hata oranı (ML-KEM-512)
+   ℓ  | rastgele seçilmiş c: hatalı / toplam | ‖u‖₂ en büyük %7'ten seçilmiş c: hatalı / toplam
+   14 |    600 / 600                        |    600 / 600
+   15 |    600 / 600                        |    600 / 600
+   16 |    600 / 600                        |    600 / 600
+   17 |    371 / 600                        |    399 / 600
+   18 |      0 / 600                        |      0 / 600
+   22 |      0 / 600                        |      0 / 600
+
+== B2: Dürüst şifreli metinlerle Decaps hata oranı (ML-KEM-768)
+   ℓ  | rastgele seçilmiş c: hatalı / toplam | ‖u‖₂ en büyük %7'ten seçilmiş c: hatalı / toplam
+   14 |    360 / 360                        |    360 / 360
+   15 |    360 / 360                        |    360 / 360
+   16 |    360 / 360                        |    360 / 360
+   17 |     33 / 360                        |     36 / 360
+   21 |      0 / 360                        |      0 / 360
+
