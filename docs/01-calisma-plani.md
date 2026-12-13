@@ -1,9 +1,61 @@
 # 01 — Çalışma Planı
 
-*Son güncelleme: 2026-10-27 (Aşama 2 kodu). **Başvuru son tarihi: 4 Ocak 2027, 17.30** (şartname, Halil doğruladı).
-Hedef yükleme tarihi: **2 Ocak 2027** — son güne bırakılmaz.*
+*Son güncelleme: 2026-12-13. **Başvuru son tarihi: 4 Ocak 2027, 17.30.***
 
-## Ekip ve rol dağılımı
+## Güncel plan (13 Aralık 2026'dan itibaren)
+
+### Karar
+Raporun büyük kısmı yapay zekâ yardımıyla yazıldı ve öğrenci matematiğin tamamına henüz hâkim değil.
+Bu yüzden:
+
+- **İddialar daraltılır.** Ana metinde yalnızca öğrencinin anlatabildiği iddialar kalır.
+- **Zor ispatlar ek'e gider.** Ana metin sonucu ve sezgiyi verir, ispat ekte durur.
+- **Rapor öğrencinin kendi sesiyle yeniden yazılır.**
+- **Yapay zekâ rapor metnini yazmaz;** yalnızca ders anlatır ve öğrencinin yazdığına geri bildirim verir.
+
+Çalışma temposu: günde ~1,5 saat (en az 30 dakika). Danışman öğretmen taslağı okur.
+
+### Takvim
+
+| Dönem | Tarih | Amaç | Çıktı |
+|---|---|---|---|
+| 1 — Anlama | 11 – 17 Ara | Rapordaki matematiği öğrenmek | Öğrenci her günün konusunu kendi cümleleriyle anlatabiliyor; iddia tablosunun son sütununu kendisi dolduruyor (17 Ara) |
+| 2 — Yeniden yazım | 18 – 24 Ara | Raporu öğrencinin sesiyle yeniden yazmak | **22 Ara: taslak danışmana** |
+| 3 — Savunma hazırlığı | 25 – 31 Ara | Jüri sorularına hazırlık, danışman geri bildirimini işlemek | Prova edilmiş soru-cevap listesi |
+| 4 — Son kontrol ve teslim | 1 – 4 Oca | Son okuma, PDF, yükleme | **Teslim: 4 Ocak 2027, 17.30'dan önce** (son güne bırakılmaz) |
+
+#### Dönem 1 — Anlama haftası (11 – 17 Ara)
+
+| Gün | Konu |
+|---|---|
+| 1 | Kronecker fikri (sayıları birleştirip tek çarpma yapmak) |
+| 2 | Elde ve ödünç |
+| 3 | Bitler ve 22 bit kuralı |
+| 4 | ML-KEM'de çarpımın rolü |
+| 5 | Keskinlik ve H4 eşiği |
+| 6 | Deney tablolarını okumak |
+| 7 | Tekrar ve jüri provası |
+
+### Ana metin / ek ayrımı
+
+- **Ana metinde kalacak iddialar:** 1, 2, 4 (yalnızca kural), 5, 7, 8, 11, 15, 17.
+- **Ek'e taşınacaklar:** Lemma 1 ispatı, Önerme 2, T_k, Lemma 2, model formülleri, Wilson aralığı,
+  Karatsuba açıklaması.
+
+### Ek işler
+
+- **E8 güvenlik analizi:** sonuçları rapora 4.5 olarak girdi (zamanlama, tam Decaps, PQC-Drop MITM).
+- **E5 / E6:** ek'e taşındı.
+- *Not (13 Ara):* E8 ve rapor güncellemesi henüz bu depoya birleştirilmedi; ayrı dallarda bekliyor.
+- **E7 — ESP32 donanım MPI deneyi:** opsiyonel; 25 Aralık sonrasına da kalabilir. Yapılmazsa rapor eksik sayılmaz.
+
+---
+
+## Eski plan (arşiv, Ekim–Kasım 2026)
+
+*Aşağıdaki bölüm 27 Ekim 2026'daki plandır; geçmişi görmek için tutuluyor. Güncel takvim yukarıdadır.*
+
+### Ekip ve rol dağılımı
 
 | Kişi | Ana sorumluluk | Yan sorumluluk |
 |---|---|---|
@@ -17,7 +69,7 @@ Kural: **iki öğrenci de her şeyi anlatabilmeli.** Her aşama sonunda karşıl
 Süre ilk plandan 4 hafta kısa olduğu için A (yazılım) ve B (teori) **paralel** ilerler.
 Başvuru sonrası (Ocak–sergi) dönemi prototip cilası, poster ve sunum içindir.
 
-## Aşamalar
+### Aşamalar
 
 Her aşamanın bir **çıkış kriteri** var. Kriter sağlanmadan sonraki aşamaya geçilmez
 (bkz. [05 — Hata kontrolü](05-hata-kontrol.md)).
@@ -35,14 +87,14 @@ Her aşamanın bir **çıkış kriteri** var. Kriter sağlanmadan sonraki aşama
 | — | 3 – 4 Oca | — | Tampon (yalnızca acil düzeltme) |
 | 5b | Ocak – sergi | A+B | GUI, canlı ölçüm paneli, poster, sunum, jüri provası |
 
-### Aşama 0 — Kurulum (26 Eki – 2 Kas 2026)
+#### Aşama 0 — Kurulum (26 Eki – 2 Kas 2026)
 - [x] Repo iskeleti, dokümanlar, CI
 - [x] Ön ölçüm betiği arşivlendi ([experiments/00-on-olcum](../experiments/00-on-olcum/sonuc.md))
 - [x] Şartname okundu; son tarih 4 Ocak 2027 17.30
 - [ ] Danışmanla toplantı: plan + [06 — Açık sorular](06-acik-sorular.md)
 - **Çıkış:** danışman planı gördü; S3 (YZ beyanı) için karar tarihi belli.
 
-### Aşama 1 — Literatür ve teori (3 – 15 Kas) · Öğrenci B
+#### Aşama 1 — Literatür ve teori (3 – 15 Kas) · Öğrenci B
 - [ ] [02](02-literatur.md)'deki her kaynağı bul, oku, künyesini doğrula (✘ → ✔)
 - [ ] FIPS 203'ün ilgili bölümlerini oku: parametreler, CBD, NTT, K-PKE
 - [x] Çıkış gözlemi (23², elde) teoriye bağlandı ([04 §0](04-teori.md), `src/pqc/taban.py`)
@@ -52,14 +104,14 @@ Her aşamanın bir **çıkış kriteri** var. Kriter sağlanmadan sonraki aşama
 - [ ] Kategori kararı (Matematik / Bilgisayar)
 - **Çıkış:** iki öğrenci de ispatı tahtada anlatıyor; 02 tablosunda ✘ kalmadı; kategori yazıldı.
 
-### Aşama 2 — Referans ML-KEM (3 – 22 Kas) · Öğrenci A
+#### Aşama 2 — Referans ML-KEM (3 – 22 Kas) · Öğrenci A
 - [x] Saf Python ML-KEM-512/768/1024: SHAKE, CBD, NTT, K-PKE, KEM (FIPS 203 algoritma numaralarıyla)
 - [x] NIST ACVP test vektörleri ile test (keyGen, encaps, decaps)
 - [x] Okul yöntemi (schoolbook) negasiklik çarpım = altın standart
 - [ ] Halil'in kod okuma notu ([rehber](kod-okuma/asama-2.md))
 - **Çıkış:** tüm resmî test vektörleri geçiyor; CI yeşil.
 
-### Aşama 3 — Kronecker motorları (23 Kas – 4 Ara)
+#### Aşama 3 — Kronecker motorları (23 Kas – 4 Ara)
 - [x] Varyantlar (8): işaretsiz 32 bit (döngü/bayt) · işaretli 22 bit · bayt hizalı 24 bit (ofset hilesi) ·
       mod 2^(nℓ)+1 negasiklik · modül toplamını paketli alanda yapan ([kronecker.py](../src/pqc/kronecker.py))
 - [x] Her varyant ML-KEM'e takılabilir (`KroneckerPKE`, ADR 0003)
@@ -68,13 +120,13 @@ Her aşamanın bir **çıkış kriteri** var. Kriter sağlanmadan sonraki aşama
 - [ ] Halil'in kod okuma notu ([rehber](kod-okuma/asama-3.md))
 - **Çıkış:** H1 doğrulandı.
 
-### Aşama 4 — Deneyler (5 – 18 Ara)
+#### Aşama 4 — Deneyler (5 – 18 Ara)
 - [x] H2: teorik eşik vs ölçülen eşik; olasılık modeli vs ölçülen hata oranı (grafik) — **öncelik 1**
 - [x] H4: dar ℓ ile gizli anahtara bağlı hata gösterimi — **öncelik 2**
 - [x] H3: performans (tek çarpım + tam keygen/encaps/decaps), ≥1000 tekrar, medyan + çeyrekler arası aralık
 - **Çıkış:** her deney klasöründe betik + ham CSV + grafik + sonuc.md; betik tek komutla yeniden üretiyor.
 
-### Aşama 5a — Asgari prototip (12 – 20 Ara)
+#### Aşama 5a — Asgari prototip (12 – 20 Ara)
 - [x] CLI: `pqcdrop alici` / `pqcdrop gonder dosya ip`
 - [x] El sıkışma: ML-KEM (bizim Kronecker motorumuzla) → HKDF → AES-256-GCM parça parça akış
 - [x] Bütünlük: alınan dosyanın SHA-256'sı eşleşiyor; değiştirilmiş paket reddediliyor
@@ -83,14 +135,14 @@ Her aşamanın bir **çıkış kriteri** var. Kriter sağlanmadan sonraki aşama
 - [ ] Hedef makinede `python3 -c "import cryptography"` ile "sıfır kurulum" iddiası doğrulanacak.
 - **Çıkış:** iki makine arası aktarım çalışıyor; rapora pcap özeti + ekran görüntüsü + ölçüm girecek kadar.
 
-### Aşama 6 — Rapor (16 – 31 Ara)
+#### Aşama 6 — Rapor (16 – 31 Ara)
 - [x] Taslak 0 (30 Eki): Git geçmişinde. Güncel metin [2204-A proje raporunda](08-proje-raporu-2204a.md).
 - [ ] [analiz-fable.md](analiz-fable.md)'deki "karar sizin" maddeleri: kaynak doğrulama (02'deki ✘'ler), YZ beyanı (S3),
       kategori (S4), E5 gerçek kayıt, E3.5
 - [ ] Taslak 1: 22 Ara · danışman okuması: 23–26 Ara · son hali: 31 Ara
 - **Çıkış:** danışman onayı; 2 Ocak'ta yükleme.
 
-### Aşama 7 — IoT, Uç Donanım (Edge) Optimizasyonu ve Çoklu Platform Objektif Benchmark
+#### Aşama 7 — IoT, Uç Donanım (Edge) Optimizasyonu ve Çoklu Platform Objektif Benchmark
 - [ ] Raspberry Pi 5 üzerinde süre, IQR ve `tracemalloc` tepe tahsis ölçümü
 - [ ] Saf polinom çarpımında NTT, Kronecker varyantları ve okul yöntemi karşılaştırması
 - [ ] FIPS 203 ML-KEM akışında NTT ile katsayı alanı/Kronecker yolunun karşılaştırması
@@ -98,11 +150,11 @@ Her aşamanın bir **çıkış kriteri** var. Kriter sağlanmadan sonraki aşama
 - [ ] Sonuçların `veri_iot_benchmark.csv`, `ozet.csv` ve iki grafikle arşivlenmesi
 - **Çıkış:** ölçüm protokolü yeniden üretilebilir; donanım iddiası yalnızca ölçülen Raspberry Pi 5 ile sınırlı, ESP32 modeli açıkça kuramsal.
 
-### Aşama 5b — Sergi hazırlığı (başvuru sonrası)
+#### Aşama 5b — Sergi hazırlığı (başvuru sonrası)
 - [ ] Basit GUI + canlı ölçüm paneli, poster, 5 dakikalık sunum, demo senaryosu
 - [ ] 30 olası jüri sorusu ve cevapları; iki öğrenci karşılıklı prova
 
-## Kesilecekler listesi (takvim kayarsa, bu sırayla)
+### Kesilecekler listesi (takvim kayarsa, bu sırayla)
 1. Aşama 5a'nın iki makine testi → tek makinede iki terminal
 2. H3'te ikinci makine (laptop) ölçümü
 3. Modül toplamını paketli yapan Kronecker varyantı
@@ -110,7 +162,7 @@ Her aşamanın bir **çıkış kriteri** var. Kriter sağlanmadan sonraki aşama
 
 **Kesilmez:** H1 (test vektörleri), H2 (teori = deney), rapor.
 
-## Riskler
+### Riskler
 
 | Risk | Etki | Önlem |
 |---|---|---|
