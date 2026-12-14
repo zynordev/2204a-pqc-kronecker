@@ -1,0 +1,23 @@
+# tohum=20261212 python=3.13.18 makine=x86_64 x86_64
+
+== A1: Gerçek anahtarlarda paket(s) uzunluğu (ML-KEM-768, 500 anahtar × 3 polinom)
+  baştaki sıfır katsayı sayısı: {0: 897, 1: 372, 2: 157, 3: 54, 4: 16, 5: 1, 6: 2, 11: 1}
+  paket(s) basamak sayısı     : {196: 1, 200: 2, 201: 17, 202: 54, 203: 157, 204: 707, 205: 562}
+  basamak sayısının entropisi : 1.65 bit / polinom  (ML-KEM-768'de en çok ≈ 4.9 bit / anahtar)
+  sabit genişlikte basamak    : 205 ve 205 (0 ve 8 baştaki sıfır)
+
+== A2: Tek terim çarpım + mod alma süresi (ns, medyan) — baştaki sıfır sayısına göre
+  isaretli24-bayt-negmod   medyanlar: 0:241.9µs, 1:241.4µs, 2:241.0µs, 3:240.6µs, 4:240.5µs, 6:239.5µs, 8:239.4µs
+                           eğim ≈ -321 ns / sıfır katsayı;  0'a karşı 4 sıfır farkı = +1451 ns (%95 GA +520 … +2184)
+  sabit24-bayt-negmod      medyanlar: 0:230.5µs, 1:230.8µs, 2:230.8µs, 3:230.4µs, 4:230.7µs, 6:230.0µs, 8:230.1µs
+                           eğim ≈ -84 ns / sıfır katsayı;  0'a karşı 4 sıfır farkı = -254 ns (%95 GA -1340 … +674)
+
+== A3: NTT yolunda da Python işlemleri değere bağlı: (a − b) % q, sonuç işaretine göre
+  medyan: a−b ≥ 0 → 107 ns, a−b < 0 → 109 ns; fark +2 ns (%95 GA +2 … +2)
+  (perf_counter_ns çözünürlüğü ve çağrı yükü bu ölçeğe yakındır; sonuç kaba bir göstergedir.)
+
+== A4: Tam Decaps süresi (ML-KEM-768): toplam baştaki sıfır = 0 ve ≥ 4 olan anahtarlar
+  37 anahtar üretildi, her gruptan 8 anahtar seçildi
+  NTT (standart)           medyan 10.891 ms; fark (sıfır yok − çok sıfır) = -9.34 µs (%95 GA -58.69 … +36.85); tek ölçüm saçılımı (ÇAA) 585 µs
+  isaretli24-bayt-negmod   medyan 14.578 ms; fark (sıfır yok − çok sıfır) = -47.67 µs (%95 GA -125.55 … +68.42); tek ölçüm saçılımı (ÇAA) 1360 µs
+  sabit24-bayt-negmod      medyan 13.840 ms; fark (sıfır yok − çok sıfır) = -41.04 µs (%95 GA -91.96 … +5.02); tek ölçüm saçılımı (ÇAA) 860 µs

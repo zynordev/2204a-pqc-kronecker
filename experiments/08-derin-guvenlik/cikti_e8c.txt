@@ -1,0 +1,11 @@
+== C1: Mevcut PQC-Drop el sıkışması, araya giren saldırganla
+  Gönderici–Saldırgan anahtarı ortak mı? True
+  Saldırgan–Alıcı anahtarı ortak mı?     True
+  Gönderici ile Alıcı aynı anahtarı mı kullanıyor? False
+  Saldırganın okuduğu metadata: {'ad': 'odev.pdf', 'boyut': 1234, 'sha256': '37ec06c1d570eaec5873135775eef3b00a13d22e1d6f680e3d9073f128fc6125'}
+  Alıcının kabul ettiği metadata: {'ad': 'odev_degistirildi.pdf', 'boyut': 1234, 'sha256': 'd2256d1cad6023ef0e8b219e49173880b0b6cda11a5ffe8df27713ad72bdf44a'}  (AES-GCM etiketi geçerli, uyarı yok)
+
+== C2: Önerilen düzeltme — kısa doğrulama kodu (SAS)
+  Saldırgan yok : Alıcı ekranı 376850, Gönderici ekranı 376850 → TUTUYOR
+  Saldırgan var : Alıcı ekranı 824184, Gönderici ekranı 710575 → TUTMUYOR
+  (Saldırganın iki kodu tutturma şansı yaklaşık 10⁻⁶; kullanıcı kodları gerçekten karşılaştırmalıdır.)

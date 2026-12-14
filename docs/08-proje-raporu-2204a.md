@@ -8,7 +8,7 @@
 
 ## Özet
 
-İnternette anahtar kurulumunda kullanılan RSA ve eliptik eğri tabanlı yöntemler, yeterince büyük bir kuantum bilgisayarla kırılabilir. Bu tehdide karşı standartlaştırılan ML-KEM’de (FIPS 203) temel işlemlerden biri, 256 katsayılı polinomların çarpımıdır. Bu çalışmada, iki polinomu büyük tamsayılara paketleyip tek çarpımla işleyen Kronecker ikamesi incelenmiştir. Katsayılar sıfırın çevresinde gösterildiğinde çarpım katsayılarını doğru geri okumak için gereken en küçük genişliğin ℓ = bitlen(n·A·η) + 1 olduğu ispatlanmıştır. Tek polinom çarpımı için bu sınır ML-KEM-512’de 22, diğer iki parametre setinde 21 bittir. Bir bit eksildiğinde hataya yol açan bir örnek verilmiştir. Sekiz uygulama varyantı, resmî test vektörlerinden ve 10.000 rastgele örnekten hatasız geçmiştir. Olasılık modeli 200.000 denemeyle sınanmıştır. Model, seyrek hataların ölçüldüğü sekiz noktada %95 güven aralığında kalmış, sık hataların ölçüldüğü altı noktada ise oranı en çok 1,6 yüzde puan fazla tahmin etmiştir. Saf tamsayı çarpımı deneyinde 8192 bitten 5632 bite inildiğinde çarpım 2,05 kat hızlanmıştır. Python’da paketleme ve açma maliyetleri bu kazancın tek polinom çarpımına aynı oranda yansımasını engellemiş, uçtan uca ML-KEM işlemlerinde ise standart NTT yolu daha hızlı kalmıştır. Özel seçilmiş bir girdide 18–19 bit, gerçek dağılımdan örneklenen 700 gizli vektörün tümünde yanlış sonuç vermiştir. 20 bitte hata yalnızca normu eşiğe ulaşan vektörlerde görülmüştür. Bu sonuç, sınırın altında doğruluğun gizli vektöre bağlı olduğunu gösterir. Ayrıca yöntem PQC-Drop dosya aktarım prototipinde Wi-Fi ağ paket yakalamasıyla doğrulanmış, 32 bitlik toplayıcı sınırı ise ESP32 mikrodenetleyicisinde C++ ile sınanmıştır. Bulgular, genişliğin ispatla seçilmesi ve performansın işlem bütünü üzerinden ölçülmesi gerektiğini göstermektedir.
+İnternette anahtar kurulumunda kullanılan RSA ve eliptik eğri tabanlı yöntemler, yeterince büyük bir kuantum bilgisayarla kırılabilir. Bu tehdide karşı standartlaştırılan ML-KEM’de (FIPS 203) temel işlemlerden biri, 256 katsayılı polinomların çarpımıdır. Bu çalışmada, iki polinomu büyük tamsayılara paketleyip tek çarpımla işleyen Kronecker ikamesi incelenmiştir. Katsayılar sıfırın çevresinde gösterildiğinde çarpım katsayılarını doğru geri okumak için gereken en küçük genişliğin ℓ = bitlen(n·A·η) + 1 olduğu ispatlanmıştır. Tek polinom çarpımı için bu sınır ML-KEM-512’de 22, diğer iki parametre setinde 21 bittir. Bir bit eksildiğinde hataya yol açan bir örnek verilmiştir. Sekiz uygulama varyantı, resmî test vektörlerinden ve 10.000 rastgele örnekten hatasız geçmiştir. Olasılık modeli 200.000 denemeyle sınanmıştır. Model, seyrek hataların ölçüldüğü sekiz noktada %95 güven aralığında kalmış, sık hataların ölçüldüğü altı noktada ise oranı en çok 1,6 yüzde puan fazla tahmin etmiştir. Saf tamsayı çarpımı deneyinde 8192 bitten 5632 bite inildiğinde çarpım 2,05 kat hızlanmıştır. Python’da paketleme ve açma maliyetleri bu kazancın tek polinom çarpımına aynı oranda yansımasını engellemiş, uçtan uca ML-KEM işlemlerinde ise standart NTT yolu daha hızlı kalmıştır. Özel seçilmiş bir girdide 18–19 bit, gerçek dağılımdan örneklenen 700 gizli vektörün tümünde yanlış sonuç vermiştir. 20 bitte hata yalnızca normu eşiğe ulaşan vektörlerde görülmüştür. Bu sonuç, sınırın altında doğruluğun gizli vektöre bağlı olduğunu gösterir. Kapsül açmanın tamamı çalıştırıldığında, elle kurulmuş şifreli metinlerde bu hata dışarıya bilgi vermemiştir. Çalışma bir doğruluk sınırı verir; uygulamanın sabit zamanlı olduğunu iddia etmez. Yöntem PQC-Drop dosya aktarım prototipinde kullanılmıştır; prototip karşı tarafın kimliğini doğrulamadığı için araya giren saldırgana karşı koruma sağlamaz. Bulgular, genişliğin ispatla seçilmesi ve performansın işlem bütünü üzerinden ölçülmesi gerektiğini göstermektedir.
 
 **Anahtar kelimeler:** kuantum sonrası kriptografi, ML-KEM, Kronecker ikamesi, polinom çarpımı, taşma sınırı
 
@@ -16,7 +16,7 @@
 
 ## 1. Amaç
 
-Bu projenin amacı, ML-KEM standardındaki polinom çarpımının Kronecker ikamesiyle hangi koşullarda **doğru**, hangi koşullarda **hızlı** ve hangi koşullarda **güvenli** yapılabildiğini belirlemektir. Araştırma dört soru çevresinde yürütülmüştür:
+Bu projenin amacı, ML-KEM standardındaki polinom çarpımının Kronecker ikamesiyle hangi koşullarda **doğru** ve hangi koşullarda **hızlı** yapılabildiğini, genişlik yetersiz seçildiğinde hatanın gizli anahtara bağlı olup olmadığını belirlemektir. Çalışmanın güvenlikle ilgili iddiası “seçilen bit genişliği yeterlidir, taşma olmaz” biçiminde bir doğruluk iddiasıdır. Uygulamanın sabit zamanlı olduğu veya yan kanallara karşı korunduğu iddia edilmemektedir. Araştırma dört soru çevresinde yürütülmüştür:
 
 1. Katsayılar sıfırın çevresinde (merkezlenmiş) gösterildiğinde, çarpımın katsayıları birbirine karışmadan geri okunabilmesi için katsayı başına en az kaç bit gerekir? Bu sınır gerçekten en küçük müdür?
 2. Rastgele girdilerde daha dar genişlikler ne sıklıkla hata verir? Bu sıklık önceden hesaplanabilir mi?
@@ -50,7 +50,7 @@ Bu çarpımı yapmanın bir başka yolu, Kronecker’e (1882) dayanan Kronecker 
 - Tipik durum ile en kötü durum arasındaki yaklaşık 4–5 bitlik farkı açıklamak için bir olasılık modeli kullanılmıştır. Model, on deney serisinde toplam 200.000 rastgele denemeyle sınanmış ve Tablo 6’da güven aralığıyla karşılaştırılabilen 14 ölçüm noktası raporlanmıştır.
 - İspatlanan sınırın altında çarpım hatasının gizli vektörün ‖s‖₁ normuna bağlı bir eşikle ortaya çıktığı 7500 karşılaştırmada incelenmiştir. Ölçülen sonuçlar bu karşılaştırmaların tamamında teorik eşikle uyuşmuştur.
 
-Ayrıca paketlemenin sağladığı hız kazancı hem tek polinom çarpımında hem de uçtan uca ML-KEM işlemlerinde ölçülmüş ve yöntem PQC-Drop dosya aktarım prototipinde kullanılmıştır.
+Ayrıca paketlemenin sağladığı hız kazancı hem tek polinom çarpımında hem de uçtan uca ML-KEM işlemlerinde ölçülmüş ve yöntem PQC-Drop dosya aktarım prototipinde kullanılmıştır. Son olarak bu yöntemin güvenlikle ilgili sınırları (zamanlama, kapsül açmanın tamamı, araya giren saldırgan) ayrı bir deneyle (E8) incelenmiştir.
 
 ## 3. Yöntem
 
@@ -131,7 +131,7 @@ Teorem 1, tüm katsayıların eşzamanlı olarak uç değer aldığı en kötü 
 
 ML-KEM-512, ML-KEM-768 ve ML-KEM-1024 parametre setleri, FIPS 203 algoritma numaraları izlenerek Python ile sıfırdan uygulanmış; özet ve genişletilebilir çıktı fonksiyonları için yalnızca Python standart kütüphanesi kullanılmıştır. Kronecker ikamesi beş yapılandırma ekseniyle parametrik olarak kodlanmıştır: (i) dilim genişliği, (ii) işaretli veya işaretsiz katsayı gösterimi, (iii) döngü veya bayt dönüşümü temelli paketleme/açma, (iv) tamsayı alanında negasiklik indirgeme (Önerme 2) ve (v) paketli alanda toplama (Sonuç 1). Bu eksenlerden sekiz varyant türetilmiştir.
 
-Standart, açık anahtarı ve A matrisini NTT alanında ürettiğinden, Kronecker yolu standartla bayt bayt özdeş çıktı üretmek amacıyla çarpım öncesinde ters NTT, sonrasında ileri NTT uygulamaktadır. Bu ek dönüşümler uçtan uca ML-KEM süre ölçümüne dâhil edilmiş, ayrıca bağımsız bir kalem olarak kaydedilmemiştir.
+Standart, açık anahtarı ve A matrisini NTT alanında ürettiğinden, Kronecker yolu standartla bayt bayt özdeş çıktı üretmek amacıyla çarpım öncesinde ters NTT, sonrasında ileri NTT uygulamaktadır. Bu ek dönüşümler uçtan uca ML-KEM süre ölçümüne dâhil edilmiş, ayrı bir kalem olarak ölçülmemiştir. Bu yüzden Kronecker yolunun yavaşlığının ne kadarının bu dönüşümlerden geldiği bilinmemektedir.
 
 Yazılımın doğruluğu üç bağımsız referansa karşı sınanmıştır: NIST ACVP resmî test vektörleri (NIST, t.y.), okul yöntemiyle negasiklik çarpım ve Teorem 1’in teorik sınırları. Doğrulama paketi 1884 otomatik test ile test kapsamının hata yakalama gücünü ölçen 12 yapay hata enjeksiyonunu (mutasyon kontrolü) içermektedir.
 
@@ -140,9 +140,10 @@ Yazılımın doğruluğu üç bağımsız referansa karşı sınanmıştır: NIS
 #### 3.7.1. Donanım ve Yazılım Ortamları
 
 - **Raspberry Pi 5 (64 bit ARM, Python 3.13.5):** E1 doğruluk deneylerinin yürütülmesinde ve E5 Wi-Fi aktarım deneyinde gönderici uç olarak kullanılmıştır.
-- **Masaüstü bilgisayar (Intel Core i3-14100, Linux, Python 3.11.2):** E2, E3 ve E4 deneyleri bu ortamda çalıştırılmıştır. Ek performans ve bellek ölçümü (E3-ek) ikinci bir x86-64 bilgisayarda Python 3.14.8 ile yapılmıştır (deney kaydında işlemci modeli belirtilmemiştir).
+- **Masaüstü bilgisayar (Intel Core i3-14100, Linux, Python 3.11.2):** E2, E3 ve E4 deneyleri bu ortamda çalıştırılmıştır. Ek performans ve bellek ölçümü (E3-ek) ikinci bir x86-64 bilgisayarda Python 3.14.8 ile yapılmıştır. Bu bilgisayarın işlemci modeli deney kaydına yazılmamıştır.
 - **HP Victus dizüstü bilgisayar (Intel Core i7-14700HX, Linux):** E5 Wi-Fi deneyinde alıcı uç ve ağ paketi yakalama ortamı olarak kullanılmıştır.
-- **ESP32 geliştirme kartı (ESP32-D0WD-V3, 80 MHz):** E6 mikrodenetleyici çarpım karşılaştırması C++ ile derlenerek bu kart üzerinde çalıştırılmıştır.
+- **ESP32 geliştirme kartı (ESP32-D0WD-V3, 80 MHz):** E6 mikrodenetleyici çarpım karşılaştırması (Ek A) C++ ile derlenerek bu kart üzerinde çalıştırılmıştır.
+- **x86-64 bilgisayar (Python 3.13):** E8 güvenlik kapsamı ölçümleri bu ortamda yapılmıştır. İşlemci modeli kaydedilmemiştir.
 
 ESP32 kodu dışındaki tüm yazılım, ölçüm betikleri ve ham CSV veri dosyaları Python ortamında geliştirilerek proje deposunda arşivlenmiştir.
 
@@ -159,7 +160,7 @@ E1 ve E2 deneylerindeki her bir rastgele deneme dört aşamalı standart protoko
 
 #### 3.7.3. Deney Matrisi ve Deneye Özgü Protokoller
 
-Çalışmada yürütülen yedi deneyin kapsamı ve ölçüm ortamları Tablo 4’te özetlenmiştir.
+Çalışmada yürütülen deneylerin kapsamı ve ölçüm ortamları Tablo 4’te özetlenmiştir. E5 ve E6’nın araştırma sorularıyla bağlantısı sınırlı olduğu için yöntemleri ve sonuçları Ek A’ya taşınmıştır.
 
 **Tablo 4.** Deneyler, kapsamları ve ölçüm ortamları
 
@@ -170,20 +171,19 @@ E1 ve E2 deneylerindeki her bir rastgele deneme dört aşamalı standart protoko
 | E3 | Büyük tamsayı çarpımı (15.000 tekrar), tek polinom çarpımı (1000), adım adım süre dağılımı, uçtan uca ML-KEM (100) | Intel Core i3-14100, Python 3.11.2 |
 | E3-ek | Tek polinom çarpımı ve uçtan uca ML-KEM (500 tekrar), Python bellek tahsisi | x86-64 bilgisayar, Python 3.14.8 |
 | E4 | ℓ = 18…22 için 1500 gizli vektör; 150 ML-KEM-512 anahtarı | Intel Core i3-14100, Python 3.11.2 |
-| E5 | 16.384 baytlık test dosyası; HTTP, TLS 1.3 ve PQC-Drop ile üçer aktarım | Raspberry Pi 5 → HP Victus dizüstü, Wi-Fi |
-| E6 | Polinom çarpımının iki C++ biçiminin işlemci çevrim sayısı (100 tekrar) | ESP32-D0WD-V3, 80 MHz, C++ |
+| E8 | Zamanlama: paket(s) uzunluğu (500 anahtar), tek çarpım süresi, Decaps süresi; tam Decaps ile H4; PQC-Drop’ta araya girme gösterimi | x86-64 bilgisayar, Python 3.13 |
+| E5 (Ek A) | 16.384 baytlık test dosyası; HTTP, TLS 1.3 ve PQC-Drop ile üçer aktarım | Raspberry Pi 5 → HP Victus dizüstü, Wi-Fi |
+| E6 (Ek A) | Polinom çarpımının iki C++ biçiminin işlemci çevrim sayısı (100 tekrar) | ESP32-D0WD-V3, 80 MHz, C++ |
 
 **E2 (Teori–deney uyumu).** ML-KEM’de oluşan on durum (tek çarpımda η = 3 ve η = 2; k = 2, 3, 4 terimli toplamlar; her biri için 511 dilimli tam açma ve 256 dilimli tamsayıda indirgeme) seri başına 20.000 rastgele denemeyle incelenmiştir. Her denemede kesin dilim değerleri 40 bitlik genişlikle hesaplanarak gereken en küçük sürekli taban kaydedilmiş, oranlar için %95 Wilson güven aralığı kullanılmıştır (Wilson, 1927).
 
 **E4 (Anahtara bağlı davranış).** Önerme 1’deki uç girdi (a_i = ±1664, işaretleri gizli vektöre uyumlu) kullanılarak çarpımın bozulma durumu ‖s‖₁ normuyla karşılaştırılmıştır. 1500 vektörün 700’ü gerçek merkezli binom dağılımından örneklenmiş, 800’ünün normu eşik çevresini taramak amacıyla yapay olarak 156–673 aralığına ayarlanmıştır. Ayrıca 75 gerçek ve 75 normu büyütülmüş toplam 150 ML-KEM-512 anahtarı, standardın 10 bitlik şifreli metin sıkıştırmasından geçebilen uç girdilerle test edilmiştir; ölçüm kapsül açmanın tamamı yerine içindeki polinom çarpımı düzeyinde yapılmıştır.
 
-**E5 (Ağ analizi).** Aynı 16.384 baytlık test dosyası, Raspberry Pi 5’ten HP Victus dizüstü bilgisayara yerel Wi-Fi ağı üzerinden HTTP, TLS 1.3 ve PQC-Drop protokolleriyle üçer kez aktarılmış ve alıcı tarafta bağımsız paket yakalama kaydı alınmıştır.
-
-**E6 (ESP32 donanım ölçümü).** ESP32-D0WD-V3 kartında büyük tamsayı paketlemesi uygulanmamış; aynı polinom çarpımının iki C++ biçimi (511 elemanlı ara dizi kullanan okul yöntemi ile her sonuç katsayısını ara dizisiz tek 32 bitlik toplayıcıda biriktiren biçim) karşılaştırılmıştır. Teorem 1 uyarınca toplayıcı 1.277.952 sınırını aşmadığından 32 bit taşma oluşmaz. Aynı rastgele girdi çiftiyle iki biçimin çıktıları doğrulanmış ve her biri 100 kez çalıştırılarak işlemci çevrim sayacı ölçülmüştür.
+**E8 (Güvenlik kapsamı).** Üç ölçüm yapılmıştır. (i) Zamanlama: 500 ML-KEM-768 anahtarında gizli polinomun paketlenmiş hâlinin (paket(s)) Python’daki uzunluğu sayılmış, tek bir çarpım terimi ve kapsül açmanın tamamı (Decaps) baştaki sıfır katsayı sayısı farklı anahtarlarla karışık sırada ölçülmüştür. (ii) Tam Decaps: E4’teki elle kurulmuş şifreli metin 40 ML-KEM-512 anahtarında ℓ = 18, 19, 20, 22 ile; standart Encaps ile üretilen şifreli metinler ise ℓ = 14…22 aralığında kapsül açmanın tamamından geçirilmiştir. (iii) Araya girme: PQC-Drop’un el sıkışma fonksiyonları kullanılarak iki tarafla ayrı ayrı anahtar kuran bir saldırgan programı çalıştırılmıştır. Betikler ve ham çıktılar `experiments/08-derin-guvenlik/` klasöründedir.
 
 ### 3.8. PQC-Drop Prototipi
 
-PQC-Drop, aynı yerel ağdaki iki cihaz arasında dosya aktarımı sağlayan bir araştırma prototipidir. Protokolde alıcı ML-KEM-768 anahtar çifti üreterek açık anahtarı (1184 bayt) iletir; gönderici kapsülü (1088 bayt) döndürür ve her iki taraf 32 baytlık ortak sırdan HKDF-SHA256 ile simetrik anahtar türetir. Dosya 64 KB’lık parçalar hâlinde AES-256-GCM ile şifrelenir; her parça kendi doğrulama etiketiyle, aktarım sonunda ise tüm dosya SHA-256 özetiyle doğrulanır. Polinom çarpımlarında 24 bitlik, bayt hizalı ve tamsayıda indirgeme yapan Kronecker varyantı kullanılmıştır. ML-KEM ve Kronecker katmanı proje kapsamında geliştirilmiş, AES-GCM ve HKDF işlemleri için `cryptography` kütüphanesi kullanılmıştır. Prototip komut satırı, masaüstü ve terminal arayüzleri ile yerel ağ keşif servisini içermektedir.
+PQC-Drop, aynı yerel ağdaki iki cihaz arasında dosya aktarımı sağlayan bir araştırma prototipidir. Protokolde alıcı ML-KEM-768 anahtar çifti üreterek açık anahtarı (1184 bayt) iletir; gönderici kapsülü (1088 bayt) döndürür ve her iki taraf 32 baytlık ortak sırdan HKDF-SHA256 ile simetrik anahtar türetir. Dosya 64 KB’lık parçalar hâlinde AES-256-GCM ile şifrelenir; her parça kendi doğrulama etiketiyle, aktarım sonunda ise tüm dosya SHA-256 özetiyle doğrulanır. Polinom çarpımlarında 24 bitlik, bayt hizalı ve tamsayıda indirgeme yapan Kronecker varyantı kullanılmıştır. ML-KEM ve Kronecker katmanı proje kapsamında geliştirilmiş, AES-GCM ve HKDF işlemleri için `cryptography` kütüphanesi kullanılmıştır. Prototip komut satırı, masaüstü ve terminal arayüzleri ile yerel ağ keşif servisini içermektedir. Alıcı her bağlantıda yeni bir ML-KEM anahtar çifti üretir. Protokolde karşı tarafın kimliği doğrulanmaz (bkz. 4.5).
 
 ### 3.9. Proje İş-Zaman Çizelgesi
 
@@ -194,6 +194,7 @@ PQC-Drop, aynı yerel ağdaki iki cihaz arasında dosya aktarımı sağlayan bir
 | ML-KEM uygulaması ve resmî testler | X | | | |
 | Kronecker varyantları ve deneyler (E1–E4) | X | X | | |
 | PQC-Drop prototipi, ağ ve ESP32 ölçümleri | X | X | X | |
+| Güvenlik kapsamı analizi (E8) | | | X | |
 | Proje raporunun yazımı | | X | X | X |
 
 ## 4. Bulgular
@@ -362,32 +363,23 @@ Tablo 10’un son iki satırı ikinci bir darboğazı göstermektedir: tamsayıd
 ![Şekil 6](../experiments/03-guvenlik/grafik_e41.png)
 *Şekil 6. Beş genişlik için ‖s‖₁’e karşı çarpımın bozulması ve teorik eşikler.*
 
-Bu sonucun ölçüsü dikkatle verilmelidir. Deneyde, gerçek dağılımdan örneklenen 700 vektörün tümünde 18 ve 19 bitte yanlış çarpım sonucu görülmüştür. 20 bitte sonuç ancak vektör normu Tablo 13’teki eşiğe ulaştığında bozulmuştur. 22 bit, Teorem 1 kapsamındaki tek çarpım için yeterlidir. Gösterilmeyen ise şudur: bu davranışın gerçek bir saldırıya dönüştüğü. Deneydeki girdi gizli vektörün işaretleri bilinerek kurulmuştur. Ayrıca standart, kapsül açma sırasında mesajı yeniden şifreleyip gelen şifreli metinle karşılaştırır; elle kurulmuş bir şifreli metin bu denetimi taşma olsa da olmasa da geçemez ve sonuç her iki durumda da sahte bir anahtardır. Bilginin dışarı sızması için zamanlama gibi ek bir yan kanal gerekir ve bu ölçülmemiştir. **H4, çarpım düzeyinde desteklenmiştir;** anahtarın ele geçirilebildiği yönünde bir bulgu yoktur.
+Bu sonucun ölçüsü dikkatle verilmelidir. Deneyde, gerçek dağılımdan örneklenen 700 vektörün tümünde 18 ve 19 bitte yanlış çarpım sonucu görülmüştür. 20 bitte sonuç ancak vektör normu Tablo 13’teki eşiğe ulaştığında bozulmuştur. 22 bit, Teorem 1 kapsamındaki tek çarpım için yeterlidir. Gösterilmeyen ise şudur: bu davranışın gerçek bir saldırıya dönüştüğü. Deneydeki girdi gizli vektörün işaretleri bilinerek kurulmuştur. Ayrıca standart, kapsül açma sırasında mesajı yeniden şifreleyip gelen şifreli metinle karşılaştırır; elle kurulmuş bir şifreli metin bu denetimi taşma olsa da olmasa da geçemez ve sonuç her iki durumda da sahte bir anahtardır. Bu açıklamayı ölçümle sınamak için E8’de kapsül açmanın tamamı da çalıştırılmıştır (Tablo 14).
 
-### 4.5. PQC-Drop ve Ağ Üzerindeki Görünüm (E5)
+**Tablo 14.** Tam kapsül açma (Decaps) sonuçları
 
-16.384 baytlık bir test dosyası, Raspberry Pi 5’ten dizüstüne Wi-Fi üzerinden HTTP, TLS 1.3 ve PQC-Drop ile üçer kez gönderilmiştir. Dizüstünde `tcpdump` ile paketler kaydedilmiş, alınan her dosyanın SHA-256 özeti kaynakla karşılaştırılmış ve yeniden birleştirilen TCP akışında test metni aranmıştır. TLS oturumları X25519MLKEM768 hibrit anahtar grubunu kullanmıştır.
+| Girdi | ℓ | Sonuç |
+|---|:---:|---|
+| Elle kurulmuş şifreli metin, ML-KEM-512, 40 anahtar | 18, 19, 20, 22 | İçteki mesaj 18 ve 19 bitte bozuldu (29/40, 40/40), 20 bitte 1/40, 22 bitte 0/40. Her durumda Decaps aynı sahte anahtarı döndürdü (40/40). |
+| Standart Encaps ile üretilen şifreli metin, ML-KEM-512 | 14–16 / 17 / 18 ve 22 | 600/600 hatalı / 371/600 hatalı / 0/600 hatalı |
+| Standart Encaps ile üretilen şifreli metin, ML-KEM-768 | 14–16 / 17 / 21 | 360/360 hatalı / 33/360 hatalı / 0/360 hatalı |
 
-**Tablo 14.** Wi-Fi üzerinden aktarılan aynı dosya için paket yakalama sonuçları
+Elle kurulmuş şifreli metin, yeniden şifreleme denetimini (Fujisaki–Okamoto dönüşümü) hiç geçemez. Standart bu durumda hata mesajı vermeden sahte bir anahtar döndürür (örtük reddetme). Bu yüzden içeride taşma olsa da olmasa da dışarıya giden çıktı aynıdır ve bu girdiyle dışarıya bilgi sızmamıştır. Normal şifreli metinlerde hata, ölçülen genişlikler içinde yalnızca ℓ ≤ 17’de görülmüştür. Bu genişlikte normal bağlantılar da bozulur, yani uygulama zaten çalışmaz. PQC-Drop’un kullandığı 24 bitte Teorem 1’e göre taşma olamaz. **H4, çarpım düzeyinde desteklenmiştir;** kapsül açmanın tamamında anahtarın ele geçirilebildiği yönünde bir bulgu yoktur.
 
-| Ölçüt | HTTP | TLS 1.3 | PQC-Drop |
-|---|:---:|:---:|:---:|
-| Kaynakla eşleşen dosya özeti | 3/3 | 3/3 | 3/3 |
-| Test metni bulunan TCP akışı | 3/3 | 0/3 | 0/3 |
-| TCP veri yükü (ortanca, bayt) | 16.599 | 21.190 | 18.854 |
+### 4.5. Güvenlik Kapsamı: Zamanlama ve PQC-Drop (E8)
 
-Bayt sayısı, el sıkışma ve uygulama verisi dâhil iki yöndeki yeniden birleştirilmiş TCP veri yüküdür.
+**Zamanlama.** Python büyük sayıların baştaki sıfır basamaklarını saklamaz. Gizli polinomun en üst katsayıları 0 olduğunda paket(s) kısalır. 500 anahtarda paket(s)’in uzunluğu 196 ile 205 iç basamak arasında değişmiştir. Bu uzunluktan çıkarılabilecek bilgi polinom başına en çok 1,65 bit, ML-KEM-768 anahtarı başına en çok yaklaşık 5 bittir. Tek bir çarpım teriminde her baştaki sıfır katsayı süreyi yaklaşık 0,3 µs kısaltmıştır (0 ile 4 sıfır arasındaki fark +1,45 µs, %95 GA +0,5 … +2,2 µs). Kapsül açmanın tamamında ise 16 anahtar ve 1.920 ölçümde fark görülmemiştir; beklenen fark yaklaşık 1,5 µs, tek ölçüm saçılımı ise yaklaşık 1 ms’dir. Standart NTT yolu da Python’da sabit zamanlı değildir. Bir zamanlama saldırısı aynı gizli anahtarın çok kez ölçülmesini gerektirir; PQC-Drop her bağlantıda yeni anahtar ürettiği için bu kullanımda pratik bir saldırı görülmemiştir. Sayıya sabit bir üst bit ekleyen bir deneme (sabit genişlik) bu uzunluk farkını ölçülemez düzeye indirmiştir; ancak bu, uygulamayı sabit zamanlı yapmaz.
 
-### 4.6. ESP32’de 32 Bitlik Toplayıcıyla Polinom Çarpımı (E6)
-
-**Tablo 15.** ESP32-D0WD-V3, 80 MHz, n = 256, aynı girdiyle 100 çalıştırmanın ortalaması
-
-| Biçim | Ortalama çevrim | Süre (ms) | Ara dizi |
-|---|---:|---:|---|
-| Okul yöntemi (511 elemanlı ara dizi) | 677.956 | 8,47 | 2044 bayt |
-| Tek toplayıcıda biriktirme (ara dizisiz) | 841.234 | 10,51 | yok |
-
-ESP32’de katsayı çarpımlarını biriktiren iki yöntem karşılaştırılmıştır. Büyük tamsayı paketlemesi bu deneyde uygulanmamıştır. Aynı girdi çiftiyle yapılan 100 çalıştırmada iki yöntem 256 katsayının tamamında aynı sonucu vermiştir. Ara dizi kullanmayan biçim yaklaşık %24 daha fazla çevrim harcamış (0,81 kat hız) ve kodda 2044 baytlık ara diziye ihtiyaç duymamıştır. 32 bitlik toplayıcının test edilen katsayı aralığında yeterli oluşu Teorem 1’deki üst sınıra dayanır. Kart üzerindeki doğruluk kontrolünün kapsamı tek girdi çiftidir. Enerji tüketimi ve gerçek bellek kullanımı ölçülmemiştir.
+**Araya giren saldırgan.** PQC-Drop’ta açık anahtarın kime ait olduğu doğrulanmaz. E8’deki gösterimde saldırgan iki tarafla ayrı ayrı anahtar kurmuş, dosya adı, boyut ve özet bilgisini okuyup değiştirmiş, alıcı ise geçerli AES-GCM etiketi nedeniyle bunu fark etmemiştir. AES-GCM verinin anahtarı bilen biri tarafından gönderildiğini gösterir, kimin gönderdiğini göstermez. Bu nedenle uygulama arayüzündeki “KUANTUM KORUMALI AKTARIM” ifadesi yalnızca anahtar kurulumunun kuantum sonrası bir algoritmayla yapıldığı anlamına gelir; güvenli aktarım anlamına gelmez.
 
 ## 5. Sonuç ve Tartışma
 
@@ -399,25 +391,28 @@ ESP32’de katsayı çarpımlarını biriktiren iki yöntem karşılaştırılm�
 
 **En kötü durum girdisi bir doğruluk testi olarak kullanılabilir.** Önerme 1’deki girdi, Kronecker tabanlı ML-KEM uygulamalarının test paketine eklenebilir. Bu girdi, sınırın bir bit altındaki genişlikte yanlış sonucu tek bir çarpımda ortaya çıkarır. Rastgele denemeler ise ispatlanan genişliğin gerekliliğini tek başına göstermez. Testin kapsamı polinom çarpımının doğruluğudur.
 
-**Sınırlılıklar.**
-1. E3 ve E3-ek süreleri Python uygulamalarına aittir ve C uygulamalarına doğrudan genellenemez. İki bilgisayarda farklı ölçüm protokolleri kullanılmıştır. ESP32’deki C++ deneyi ise iki katsayı biriktirme biçimiyle sınırlıdır.
-2. 32 bitlik karşılaştırma tabanı en yalın uygulamadır; küçük çarpanı kaydıran işaretsiz bir uygulama 23 bitle çalışır (3.3). Merkezlemenin buna göre kazancı bir bittir.
-3. Uygulama sabit zamanlı değildir; işlem süresi verilere bağlı olabilir (bkz. Bernstein ve ark., 2024). Bunun bilgi sızdırıp sızdırmadığı incelenmemiştir.
-4. H4 deneyinde eşik çevresi yapay vektörlerle taranmış, girdi gizli vektör bilinerek kurulmuş ve kapsül açmanın tamamı çalıştırılmamıştır.
-5. E5 bir Wi-Fi ağı, tek dosya boyutu ve yöntem başına üç tekrarla sınırlıdır. Metin araması, kaydedilen akışlarda seçilen test dizisinin görünürlüğünü ölçer.
-6. ESP32 ölçümü tek girdiyle ve yalnızca çarpım düzeyindedir; büyük tamsayı paketlemesini içermez.
-7. PQC-Drop bir araştırma prototipidir. Açık anahtarın kime ait olduğu doğrulanmadığından araya giren etkin bir saldırgana karşı koruma sağlamaz; alıcı gelen dosyayı kullanıcıya sormadan kabul eder ve gelen dosya adı ile boyut bilgisine yönelik denetimler yeterli değildir. Bağımsız bir güvenlik incelemesinden geçmemiştir.
+**Doğru genişlik, güvenli uygulama demek değildir.** Bu çalışmanın güvenlik iddiası, seçilen genişlikte taşma olmadığıdır. Kapsül açmanın tamamında, sınırın altındaki genişlikte bile elle kurulmuş şifreli metinlerle dışarıya bilgi sızmamıştır. Buna karşılık Python’daki Kronecker yolu sabit zamanlı değildir: paket(s)’in uzunluğu gizli anahtara bağlıdır ve bu fark tek bir çarpımda ölçülebilmiştir. Sızabilecek bilgi anahtar başına en çok yaklaşık 5 bittir ve kapsül açmanın tamamında bu fark görülmemiştir. PQC-Drop ise kimlik doğrulama içermediği için araya giren saldırgana karşı korumasızdır.
 
-**Yapay zekâ kullanımı.** Kod yazımı, grafiklerin hazırlanması ve metnin dil düzenlemesinde üretken yapay zekâ araçlarından destek alınmıştır. E5’in Wi-Fi ölçümünde deney düzeneği, kullanılacak araçlar (tcpdump, TShark) ve ölçütler proje ekibi tarafından belirlenmiş; komutların çalıştırılması ve kayıtların ayrıştırılması ekibin yönlendirmesiyle bir yapay zekâ ajanına yaptırılmış, sonuçlar ekip tarafından ham kayıtlarla denetlenmiştir.
+**Sınırlılıklar.**
+1. E3 ve E3-ek süreleri CPython’a özgüdür ve C uygulamalarına veya başka Python yorumlayıcılarına doğrudan genellenemez. Python’da NTT satır satır yorumlanırken büyük tamsayı çarpımı C ile yazılmış çekirdekte yapılır. İki bilgisayarda farklı ölçüm protokolleri kullanılmış, E3-ek bilgisayarının işlemci modeli kaydedilmemiştir.
+2. Kronecker yolundaki ters ve ileri NTT dönüşümlerinin süresi ayrı ölçülmemiştir; uçtan uca farkın ne kadarının bu dönüşümlerden geldiği bilinmemektedir.
+3. 32 bitlik karşılaştırma tabanı en yalın uygulamadır; küçük çarpanı kaydıran işaretsiz bir uygulama 23 bitle çalışır (3.3). Merkezlemenin buna göre kazancı bir bittir.
+4. Uygulama sabit zamanlı değildir (bkz. Bernstein ve ark., 2024). paket(s)’in uzunluğu gizli anahtara bağlıdır (196–205 iç basamak, anahtar başına en çok yaklaşık 5 bit) ve tek çarpımda her baştaki sıfır katsayı için yaklaşık 0,3 µs fark ölçülmüştür. Kapsül açmanın tamamında fark görülmemesi, farkın olmadığını değil, bu ölçümle görülemediğini gösterir. PQC-Drop her bağlantıda yeni anahtar kullandığı için bu durum orada sınırlı kalır; anahtarın uzun süre saklandığı bir kullanımda geçerli değildir. CPython’un iç çarpım adımlarındaki olası başka farklar ölçülmemiştir.
+5. H4 deneyinde eşik çevresi yapay vektörlerle taranmış ve girdi gizli vektör bilinerek kurulmuştur. Kapsül açmanın tamamı E8’de çalıştırılmış, ancak yalnızca ML-KEM-512 ve ML-KEM-768 için ve sınırlı sayıda anahtarla (40 elle kurulmuş, 600 ve 360 normal şifreli metin) yapılmıştır.
+6. E5 bir Wi-Fi ağı, tek dosya boyutu ve yöntem başına üç tekrarla sınırlıdır. Metin araması, kaydedilen akışlarda seçilen test dizisinin görünürlüğünü ölçer.
+7. E5 ve E6’nın ana soruyla bağlantısı sınırlıdır (Ek A). ESP32 ölçümü tek girdiyle ve yalnızca çarpım düzeyindedir; büyük tamsayı paketlemesini içermez. ESP32’nin donanım büyük sayı çarpıcısıyla ölçüm henüz yapılmamıştır.
+8. PQC-Drop bir araştırma prototipidir. Açık anahtarın kime ait olduğu doğrulanmadığından araya giren etkin bir saldırgana karşı koruma sağlamaz; bu durum E8’de gösterilmiştir ve arayüzdeki “KUANTUM KORUMALI” ifadesi bu sınırlılığı yansıtmamaktadır; alıcı gelen dosyayı kullanıcıya sormadan kabul eder ve gelen dosya adı ile boyut bilgisine yönelik denetimler yeterli değildir. Bağımsız bir güvenlik incelemesinden geçmemiştir.
+
+**Yapay zekâ kullanımı.** Kod yazımı, grafiklerin hazırlanması ve metnin dil düzenlemesinde üretken yapay zekâ araçlarından destek alınmıştır. E5’in Wi-Fi ölçümünde deney düzeneği, kullanılacak araçlar (tcpdump, TShark) ve ölçütler proje ekibi tarafından belirlenmiş; komutların çalıştırılması ve kayıtların ayrıştırılması ekibin yönlendirmesiyle bir yapay zekâ ajanına yaptırılmış, sonuçlar ekip tarafından ham kayıtlarla denetlenmiştir. E8’in ölçüm betikleri de bir yapay zekâ ajanıyla yazılıp çalıştırılmıştır; ham çıktılar depoda bulunmaktadır.
 
 ## 6. Öneriler
 
-1. Büyük tamsayı paketlemesi, RSA çarpıcısı bulunan bir mikrodenetleyicide C ile uygulanmalı ve süre, enerji ve bellek birlikte ölçülmelidir. Bir ön adım olarak ESP32’deki mevcut biriktirme yöntemlerinin doğruluğu en kötü durum girdisiyle ve daha geniş bir rastgele örneklemle sınanabilir. Benzer ölçüm düzeneklerine ARM Cortex-M4 için pqm4 örnek gösterilebilir (Kannwischer ve ark., 2019).
+1. Büyük tamsayı paketlemesi, RSA çarpıcısı bulunan bir mikrodenetleyicide C ile uygulanmalı ve süre, enerji ve bellek birlikte ölçülmelidir. ESP32 için hazırlanan deneyin (Ek A.3) kart üzerindeki sonucu beklenmektedir. Bir ön adım olarak ESP32’deki mevcut biriktirme yöntemlerinin doğruluğu en kötü durum girdisiyle ve daha geniş bir rastgele örneklemle sınanabilir. Benzer ölçüm düzeneklerine ARM Cortex-M4 için pqm4 örnek gösterilebilir (Kannwischer ve ark., 2019).
 2. Kronecker tabanlı uygulamalarda genişlik, rastgele testlerde yeterli görünen değere göre değil Teorem 1’deki sınıra göre seçilmelidir.
 3. Her dilimin gerçek taşma olasılığı p_k ise, dilimler bağımlı olsa bile en az bir taşmanın olasılığı Σ p_k’yı aşamaz. Gelecek bir deneyde, her dilim içindeki bağımsız ve sınırlı terimlere Hoeffding (1963) eşitsizliği uygulanarak normal yaklaşım gerektirmeyen bir üst sınır hesaplanabilir. Ölçüm örneklemi de seyrek hataları yakalayacak biçimde genişletilebilir.
-4. Sınırın altındaki genişliklerde kapsül açma işleminin tamamı çalıştırılarak hatanın dışarıdan gözlenip gözlenemediği (anahtar uyuşmazlığı, süre farkı) ölçülmelidir.
+4. Kronecker çarpımı sabit sayıda sözcükle ve dallanmasız kodla (C veya donanım) yazılarak gerçekten sabit zamanlı hâle getirilmeli ve zamanlama ölçümü bu uygulamada yinelenmelidir. Kapsül açmanın tamamı ML-KEM-1024 ve daha çok anahtarla da sınanabilir.
 5. Tamsayıda indirgeme adımındaki kalan alma işlemi, 2^(nℓ) ≡ −1 özelliğinden yararlanan kaydırma ve çıkarma işlemleriyle değiştirilerek Tablo 10’daki ikinci darboğaz giderilebilir.
-6. PQC-Drop’a karşı tarafı doğrulama ve alıcı onayı eklenmeli, gelen dosya adı denetimi güçlendirilmelidir. E5 farklı dosya boyutları ve ağ koşullarında yinelenebilir.
+6. PQC-Drop’a kimlik doğrulama eklenmelidir. En basit seçenek, iki ekranda karşılaştırılan kısa bir doğrulama kodudur; daha güçlü seçenek ML-DSA (FIPS 204) imzasıdır. Bu eklenene kadar arayüzdeki “KUANTUM KORUMALI” ifadesinin yanında kimlik doğrulama olmadığı belirtilmelidir. Alıcı onayı eklenmeli, gelen dosya adı denetimi güçlendirilmelidir. E5 farklı dosya boyutları ve ağ koşullarında yinelenebilir.
 7. 16–32 bit aralığında saf tamsayı çarpımı her genişlikte ölçülerek Karatsuba alt çarpımlarının boyutlarıyla süre arasındaki ilişki sınanabilir. Kaydırılmış işaretsiz 23 bitlik varyantla tek polinom çarpımı da ölçülerek merkezlemenin etkisi daha doğrudan karşılaştırılabilir.
 
 ## Kaynaklar
@@ -457,3 +452,40 @@ Schönhage, A. (1982). Asymptotically fast algorithms for the numerical multipli
 Shor, P. W. (1994). Algorithms for quantum computation: Discrete logarithms and factoring. *Proceedings 35th Annual Symposium on Foundations of Computer Science* içinde (s. 124–134). IEEE.
 
 Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association, 22*(158), 209–212. https://doi.org/10.1080/01621459.1927.10502953
+
+## Ek A. Ana Soruyla Bağlantısı Sınırlı Deneyler
+
+Bu ekteki deneyler araştırmanın dört sorusuna doğrudan cevap vermez. PQC-Drop’un ağdaki görünümünü ve 32 bitlik toplayıcı sınırının bir mikrodenetleyicide kullanılmasını göstermek için yapılmıştır.
+
+### A.1. PQC-Drop ve Ağ Üzerindeki Görünüm (E5)
+
+**E5 (Ağ analizi).** Aynı 16.384 baytlık test dosyası, Raspberry Pi 5’ten HP Victus dizüstü bilgisayara yerel Wi-Fi ağı üzerinden HTTP, TLS 1.3 ve PQC-Drop protokolleriyle üçer kez aktarılmış ve alıcı tarafta bağımsız paket yakalama kaydı alınmıştır.
+
+16.384 baytlık bir test dosyası, Raspberry Pi 5’ten dizüstüne Wi-Fi üzerinden HTTP, TLS 1.3 ve PQC-Drop ile üçer kez gönderilmiştir. Dizüstünde `tcpdump` ile paketler kaydedilmiş, alınan her dosyanın SHA-256 özeti kaynakla karşılaştırılmış ve yeniden birleştirilen TCP akışında test metni aranmıştır. TLS oturumları X25519MLKEM768 hibrit anahtar grubunu kullanmıştır.
+
+**Tablo A1.** Wi-Fi üzerinden aktarılan aynı dosya için paket yakalama sonuçları
+
+| Ölçüt | HTTP | TLS 1.3 | PQC-Drop |
+|---|:---:|:---:|:---:|
+| Kaynakla eşleşen dosya özeti | 3/3 | 3/3 | 3/3 |
+| Test metni bulunan TCP akışı | 3/3 | 0/3 | 0/3 |
+| TCP veri yükü (ortanca, bayt) | 16.599 | 21.190 | 18.854 |
+
+Bayt sayısı, el sıkışma ve uygulama verisi dâhil iki yöndeki yeniden birleştirilmiş TCP veri yüküdür. Bu deney, test metninin ağda açık görünmediğini gösterir; araya giren etkin bir saldırgana karşı koruma sağlandığını göstermez (bkz. 4.5).
+
+### A.2. ESP32’de 32 Bitlik Toplayıcıyla Polinom Çarpımı (E6)
+
+**E6 (ESP32 donanım ölçümü).** ESP32-D0WD-V3 kartında büyük tamsayı paketlemesi uygulanmamış; aynı polinom çarpımının iki C++ biçimi (511 elemanlı ara dizi kullanan okul yöntemi ile her sonuç katsayısını ara dizisiz tek 32 bitlik toplayıcıda biriktiren biçim) karşılaştırılmıştır. Teorem 1 uyarınca toplayıcı 1.277.952 sınırını aşmadığından 32 bit taşma oluşmaz. Aynı rastgele girdi çiftiyle iki biçimin çıktıları doğrulanmış ve her biri 100 kez çalıştırılarak işlemci çevrim sayacı ölçülmüştür.
+
+**Tablo A2.** ESP32-D0WD-V3, 80 MHz, n = 256, aynı girdiyle 100 çalıştırmanın ortalaması
+
+| Biçim | Ortalama çevrim | Süre (ms) | Ara dizi |
+|---|---:|---:|---|
+| Okul yöntemi (511 elemanlı ara dizi) | 677.956 | 8,47 | 2044 bayt |
+| Tek toplayıcıda biriktirme (ara dizisiz) | 841.234 | 10,51 | yok |
+
+ESP32’de katsayı çarpımlarını biriktiren iki yöntem karşılaştırılmıştır. Büyük tamsayı paketlemesi bu deneyde uygulanmamıştır. Aynı girdi çiftiyle yapılan 100 çalıştırmada iki yöntem 256 katsayının tamamında aynı sonucu vermiştir. Ara dizi kullanmayan biçim yaklaşık %24 daha fazla çevrim harcamış (0,81 kat hız) ve kodda 2044 baytlık ara diziye ihtiyaç duymamıştır. 32 bitlik toplayıcının test edilen katsayı aralığında yeterli oluşu Teorem 1’deki üst sınıra dayanır. Kart üzerindeki doğruluk kontrolünün kapsamı tek girdi çiftidir. Enerji tüketimi ve gerçek bellek kullanımı ölçülmemiştir.
+
+### A.3. ESP32 Donanım Büyük Sayı Çarpıcısı (E7, ölçüm bekleniyor)
+
+E6 büyük tamsayı paketlemesi içermez. Kronecker ikamesinin ESP32’nin donanım büyük sayı çarpıcısıyla (mbedTLS MPI) ölçümü için bir deney hazırlanmıştır, ancak kart üzerindeki sonuç henüz alınmamıştır. [Ölçüm sonucu buraya eklenecek.]
