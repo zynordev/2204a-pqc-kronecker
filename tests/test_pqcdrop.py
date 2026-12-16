@@ -201,3 +201,36 @@ def test_pqcdrop_tek_taraf_reddi_diger_tarafi_durdurur():
     s_alici.close()
     s_gonderici.close()
     assert len(alici_hatasi) == 1 and isinstance(alici_hatasi[0], KimlikDogrulamaHatasi)
+
+
+def test_pqcdrop_sahte_sas_onay_enjeksiyonu_reddedilir():
+    """Ağdaki saldırgan düz 'SAS_OK' veya yansıtılmış etiket enjekte ederse gönderici reddeder."""
+    import hashlib
+
+    from pqc import mlkem
+    from pqc.kpke_kronecker import KroneckerPKE
+    from pqc.kronecker import VARYANT
+
+    sahte_alici, gonderici_sok = socket.socketpair()
+
+    def yansitan_saldirgan():
+        pke = KroneckerPKE(VARYANT["isaretli24-bayt-negmod"])
+        ek, _ = mlkem.keygen(ML_KEM_512, pke=pke)
+        n_r = b"\x11" * 32
+        send_bytes(sahte_alici, ek)
+        send_bytes(sahte_alici, hashlib.sha256(n_r).digest())
+        _c = recv_bytes(sahte_alici)
+        send_bytes(sahte_alici, n_r)
+        # Göndericinin kendi HMAC etiketini geri yansıtmayı dene (rol ayrıştırması engellemeli)
+        gonderici_etiketi = recv_bytes(sahte_alici)
+        send_bytes(sahte_alici, gonderici_etiketi)
+
+    t = threading.Thread(target=yansitan_saldirgan)
+    t.start()
+
+    with pytest.raises(KimlikDogrulamaHatasi):
+        el_sikis_gonderici(gonderici_sok, ML_KEM_512, "isaretli24-bayt-negmod", onay_cb=lambda _k: True)
+
+    t.join(timeout=5)
+    sahte_alici.close()
+    gonderici_sok.close()

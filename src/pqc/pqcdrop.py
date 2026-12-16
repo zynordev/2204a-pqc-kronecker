@@ -38,7 +38,7 @@ VARSAYILAN_PORT = 8787
 VARSAYILAN_MOTOR = "isaretli24-bayt-negmod"
 VARSAYILAN_PARAM = "ML-KEM-768"
 SAS_ETIKET = b"PQC-Drop SAS v1"
-SAS_ONAY = b"SAS_OK"
+SAS_ONAY_ETIKET = b"PQC-Drop SAS OK v1"
 SAS_RED = b"SAS_REJECT"
 
 
@@ -57,8 +57,19 @@ def sas_bicimle(kod: str) -> str:
     return f"{kod[:3]} {kod[3:]}" if len(kod) == 6 else kod
 
 
-def _sas_karar_degistir(sock: socket.socket, yerel_onay: bool) -> None:
-    """Yerel SAS onay kararını karşı uca bildirir ve karşı ucun onayını doğrular."""
+def sas_onay_etiketi(aes_anahtar: bytes, rol: bytes) -> bytes:
+    """Rol ayrıştırmalı HMAC-SHA256 SAS onay etiketi üretir (ağda sahte SAS_OK enjeksiyonunu önler)."""
+    return hmac.new(aes_anahtar, SAS_ONAY_ETIKET + rol, hashlib.sha256).digest()
+
+
+def _sas_karar_degistir(
+    sock: socket.socket,
+    yerel_onay: bool,
+    aes_anahtar: bytes,
+    yerel_rol: bytes,
+    karsi_rol: bytes,
+) -> None:
+    """Yerel SAS onay kararını kimliği doğrulanmış HMAC etiketiyle karşı uca bildirir ve doğrular."""
     if not yerel_onay:
         try:
             send_bytes(sock, SAS_RED)
@@ -66,10 +77,11 @@ def _sas_karar_degistir(sock: socket.socket, yerel_onay: bool) -> None:
             pass
         raise KimlikDogrulamaHatasi("SAS doğrulaması reddedildi (olası MITM saldırısı).")
 
-    send_bytes(sock, SAS_ONAY)
+    send_bytes(sock, sas_onay_etiketi(aes_anahtar, yerel_rol))
     karsi_karar = recv_bytes(sock)
-    if karsi_karar != SAS_ONAY:
-        raise KimlikDogrulamaHatasi("Karşı taraf SAS doğrulamasını reddetti (olası MITM saldırısı).")
+    beklenen = sas_onay_etiketi(aes_anahtar, karsi_rol)
+    if not hmac.compare_digest(karsi_karar, beklenen):
+        raise KimlikDogrulamaHatasi("Karşı taraf SAS doğrulamasını reddetti veya geçersiz onay gönderdi (olası MITM).")
 
 
 def _cli_sas_onay(sas_kodu: str) -> bool:
@@ -157,12 +169,12 @@ def el_sikis_alici(
     K = mlkem.decaps(dk, c, p, pke=pke)
     t_decaps = (time.perf_counter() - t0) * 1000
 
-    # 5. Kısa doğrulama kodu (SAS) ve karşılıklı onay
+    # 5. Döküme bağlı oturum anahtarı, SAS ve kimliği doğrulanmış karşılıklı onay
+    aes_anahtar = anahtar_turet(K, ek + c + n_r)
     sas = sas_kodu_hesapla(ek, c, n_r)
     yerel_onay = True if onay_cb is None else bool(onay_cb(sas))
-    _sas_karar_degistir(sock, yerel_onay)
+    _sas_karar_degistir(sock, yerel_onay, aes_anahtar, b"ALICI", b"GONDERICI")
 
-    aes_anahtar = anahtar_turet(K, ek + c + n_r)
     return aes_anahtar, t_keygen + t_decaps, sas
 
 
@@ -196,12 +208,12 @@ def el_sikis_gonderici(
             pass
         raise KimlikDogrulamaHatasi("Taahhüt doğrulaması başarısız (olası MITM saldırısı).")
 
-    # 5. Kısa doğrulama kodu (SAS) ve karşılıklı onay
+    # 5. Döküme bağlı oturum anahtarı, SAS ve kimliği doğrulanmış karşılıklı onay
+    aes_anahtar = anahtar_turet(K, ek + c + n_r)
     sas = sas_kodu_hesapla(ek, c, n_r)
     yerel_onay = True if onay_cb is None else bool(onay_cb(sas))
-    _sas_karar_degistir(sock, yerel_onay)
+    _sas_karar_degistir(sock, yerel_onay, aes_anahtar, b"GONDERICI", b"ALICI")
 
-    aes_anahtar = anahtar_turet(K, ek + c + n_r)
     return aes_anahtar, t_encaps, sas
 
 

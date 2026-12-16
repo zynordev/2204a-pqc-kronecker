@@ -24,7 +24,6 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from pqc.parametreler import PARAMETRELER, Parametre
 from pqc.pqcdrop import (
     CHUNK_BOYUTU,
-    SAS_ONAY,
     SAS_RED,
     VARSAYILAN_MOTOR,
     VARSAYILAN_PARAM,
@@ -35,6 +34,7 @@ from pqc.pqcdrop import (
     recv_bytes,
     sas_bicimle,
     sas_kodu_hesapla,
+    sas_onay_etiketi,
     send_bytes,
 )
 
@@ -217,7 +217,8 @@ class SendTask(threading.Thread):
                     pass
                 raise KimlikDogrulamaHatasi("Taahhüt doğrulaması başarısız (olası MITM saldırısı).")
 
-            # 5. Kısa Doğrulama Kodu (SAS) görsel onayı
+            # 5. Kısa Doğrulama Kodu (SAS) görsel onayı ve HMAC-doğrulanmış karar değişimi
+            aes_anahtar = anahtar_turet(K, ek + c + n_r)
             sas_kodu = sas_kodu_hesapla(ek, c, n_r)
             sas_gosterim = sas_bicimle(sas_kodu)
             if self.on_status:
@@ -245,24 +246,25 @@ class SendTask(threading.Thread):
                     )
                 raise KimlikDogrulamaHatasi("SAS doğrulaması reddedildi (olası MITM saldırısı).")
 
-            send_bytes(sock, SAS_ONAY)
+            send_bytes(sock, sas_onay_etiketi(aes_anahtar, b"GONDERICI"))
             karsi_karar = recv_bytes(sock)
             sock.settimeout(15.0)
-            if karsi_karar != SAS_ONAY:
-                raise KimlikDogrulamaHatasi("Karşı taraf SAS doğrulamasını reddetti (olası MITM saldırısı).")
+            if not hmac.compare_digest(karsi_karar, sas_onay_etiketi(aes_anahtar, b"ALICI")):
+                raise KimlikDogrulamaHatasi(
+                    "Karşı taraf SAS doğrulamasını reddetti veya geçersiz onay gönderdi (olası MITM)."
+                )
 
             if self.on_packet:
                 self.on_packet(
                     PacketEvent(
                         "PQC_SAS_VERIFY",
                         "ALINDI",
-                        len(SAS_ONAY),
-                        SAS_ONAY,
+                        len(karsi_karar),
+                        karsi_karar,
                         f"SAS ({sas_gosterim}) Karşılıklı Doğrulandı (MITM Koruması Aktif)",
                     )
                 )
 
-            aes_anahtar = anahtar_turet(K, ek + c + n_r)
             aes = AESGCM(aes_anahtar)
 
             # Metadata gönder
@@ -494,7 +496,8 @@ class ReceiveListener(threading.Thread):
 
             K = mlkem.decaps(dk, c, p, pke=pke)
 
-            # 5. Kısa Doğrulama Kodu (SAS) görsel onayı
+            # 5. Kısa Doğrulama Kodu (SAS) görsel onayı ve HMAC-doğrulanmış karar değişimi
+            aes_anahtar = anahtar_turet(K, ek + c + n_r)
             sas_kodu = sas_kodu_hesapla(ek, c, n_r)
             sas_gosterim = sas_bicimle(sas_kodu)
             if self.on_status:
@@ -522,24 +525,25 @@ class ReceiveListener(threading.Thread):
                     )
                 raise KimlikDogrulamaHatasi("SAS doğrulaması reddedildi (olası MITM saldırısı).")
 
-            send_bytes(conn, SAS_ONAY)
+            send_bytes(conn, sas_onay_etiketi(aes_anahtar, b"ALICI"))
             karsi_karar = recv_bytes(conn)
             conn.settimeout(15.0)
-            if karsi_karar != SAS_ONAY:
-                raise KimlikDogrulamaHatasi("Karşı taraf SAS doğrulamasını reddetti (olası MITM saldırısı).")
+            if not hmac.compare_digest(karsi_karar, sas_onay_etiketi(aes_anahtar, b"GONDERICI")):
+                raise KimlikDogrulamaHatasi(
+                    "Karşı taraf SAS doğrulamasını reddetti veya geçersiz onay gönderdi (olası MITM)."
+                )
 
             if self.on_packet:
                 self.on_packet(
                     PacketEvent(
                         "PQC_SAS_VERIFY",
                         "ALINDI",
-                        len(SAS_ONAY),
-                        SAS_ONAY,
+                        len(karsi_karar),
+                        karsi_karar,
                         f"SAS ({sas_gosterim}) Karşılıklı Doğrulandı (MITM Koruması Aktif)",
                     )
                 )
 
-            aes_anahtar = anahtar_turet(K, ek + c + n_r)
             aes = AESGCM(aes_anahtar)
 
             # 5. Metadata al
