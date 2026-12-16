@@ -19,6 +19,7 @@ import curses
 import os
 import socket
 import threading
+from collections import deque
 
 from pqc.discovery import DiscoveryService, PeerInfo
 from pqc.pqcdrop_engine import (
@@ -71,7 +72,8 @@ class AsciiTuiApp:
         self.current_sender: SendTask | None = None
         self.recv_listener: ReceiveListener | None = None
         self._sas_lock = threading.Lock()
-        self._pending_sas: dict | None = None
+        self._sas_queue: deque[dict] = deque()
+        self._displayed_sas: dict | None = None
 
         # UDP Keşif Servisi
         self.discovery = DiscoveryService(
@@ -146,12 +148,14 @@ class AsciiTuiApp:
         ev = threading.Event()
         req = {"code": sas_code, "peer": peer_label, "approved": False, "event": ev}
         with self._sas_lock:
-            self._pending_sas = req
+            self._sas_queue.append(req)
         self._set_status(f"SAS DOGRULAMA ({peer_label}): [ {sas_code} ] — [E] Onayla / [H] Reddet", "INFO")
         ev.wait(timeout=120.0)
         with self._sas_lock:
-            if self._pending_sas is req:
-                self._pending_sas = None
+            if req in self._sas_queue:
+                self._sas_queue.remove(req)
+            if self._displayed_sas is req:
+                self._displayed_sas = None
         return bool(req["approved"])
 
     def _draw_sas_modal(self, h: int, w: int, req: dict):
@@ -294,7 +298,8 @@ class AsciiTuiApp:
         self.stdscr.addstr(mid_y_end + 2, 0, keys_bar[: w - 1], curses.A_STANDOUT)
 
         with self._sas_lock:
-            pending_sas = self._pending_sas
+            pending_sas = self._sas_queue[0] if self._sas_queue else None
+            self._displayed_sas = pending_sas
         if pending_sas is not None:
             self._draw_sas_modal(h, w, pending_sas)
 
@@ -302,15 +307,19 @@ class AsciiTuiApp:
 
     def handle_input(self, ch: int):
         with self._sas_lock:
-            pending_sas = self._pending_sas
-        if pending_sas is not None:
-            if ch in (ord("e"), ord("E"), ord("y"), ord("Y")):
-                pending_sas["approved"] = True
-                pending_sas["event"].set()
-            elif ch in (ord("h"), ord("H"), ord("n"), ord("N"), 27):
-                pending_sas["approved"] = False
-                pending_sas["event"].set()
-            return
+            active_sas = (
+                self._displayed_sas
+                if self._displayed_sas is not None and self._sas_queue and self._sas_queue[0] is self._displayed_sas
+                else None
+            )
+            if active_sas is not None and ch in (ord("e"), ord("E"), ord("y"), ord("Y"), ord("h"), ord("H"), ord("n"), ord("N"), 27):
+                self._sas_queue.popleft()
+                self._displayed_sas = None
+                active_sas["approved"] = ch in (ord("e"), ord("E"), ord("y"), ord("Y"))
+                active_sas["event"].set()
+                return
+            if self._sas_queue:
+                return
 
         if ch in (ord("q"), ord("Q")):
             self.running = False
