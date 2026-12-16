@@ -283,22 +283,30 @@ class AsciiTuiApp:
         else:
             self.stdscr.addstr(hex_header_y + 2, split_x + 4, "[ Paket yakalandığında burada hex dökümü belirecektir ]", curses.A_DIM)
 
+        with self._sas_lock:
+            pending_sas = self._sas_queue[0] if self._sas_queue else None
+            self._displayed_sas = pending_sas
+
         # 3. ALT DURUM BARI VE KISAYOLLAR
         self.stdscr.addstr(mid_y_end, 0, "=" * (w - 1))
         stat_color = curses.A_BOLD
-        if self.status_type == "ERROR":
+        if pending_sas is not None:
+            status_text = (
+                f"SAS DOGRULAMA ({pending_sas['peer']}): [ {pending_sas['code']} ] — [E] Onayla / [H] Reddet"
+            )
             stat_color = curses.color_pair(1) | curses.A_BOLD
-        elif self.status_type == "SUCCESS":
-            stat_color = curses.color_pair(2) | curses.A_BOLD
+        else:
+            status_text = self.status_msg
+            if self.status_type == "ERROR":
+                stat_color = curses.color_pair(1) | curses.A_BOLD
+            elif self.status_type == "SUCCESS":
+                stat_color = curses.color_pair(2) | curses.A_BOLD
 
-        self.stdscr.addstr(mid_y_end + 1, 2, f"DURUM: {self.status_msg}"[: w - 4], stat_color)
+        self.stdscr.addstr(mid_y_end + 1, 2, f"DURUM: {status_text}"[: w - 4], stat_color)
 
         keys_bar = " [S] Dosya Gonder | [V] Gorunurluk | [R] Radar Tara | [YUKARI/ASAGI] Paket Sec | [C] Temizle | [Q] Cikis"
         self.stdscr.addstr(mid_y_end + 2, 0, keys_bar[: w - 1], curses.A_STANDOUT)
 
-        with self._sas_lock:
-            pending_sas = self._sas_queue[0] if self._sas_queue else None
-            self._displayed_sas = pending_sas
         if pending_sas is not None:
             self._draw_sas_modal(h, w, pending_sas)
 
