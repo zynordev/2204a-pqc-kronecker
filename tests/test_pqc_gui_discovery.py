@@ -96,12 +96,14 @@ def test_pqcdrop_engine_e2e(tmp_path):
     test_port = 9888
     yakalanan_paketler = []
     aktarim_sonuc = {}
+    gorulen_sas = {}
 
     listener = ReceiveListener(
         port=test_port,
         save_dir=str(alici_dizin),
         on_packet=lambda p: yakalanan_paketler.append(p),
         on_file_received=lambda f, b, h: aktarim_sonuc.update({"dosya": f, "boyut": b, "sha256": h}),
+        on_verify_sas=lambda kod, _peer: gorulen_sas.setdefault("alici", kod) is not None,
     )
     listener.start()
     time.sleep(0.2)
@@ -110,9 +112,10 @@ def test_pqcdrop_engine_e2e(tmp_path):
     sender = SendTask(
         file_path=str(gonderilen_dosya),
         target_ip="127.0.0.1",
-        target_port=test_port,
+        target_port=listener.port,
         on_packet=lambda p: yakalanan_paketler.append(p),
         on_finished=lambda s, m, h: gonderildi_flag.append((s, m, h)),
+        on_verify_sas=lambda kod, _peer: gorulen_sas.setdefault("gonderici", kod) is not None,
     )
     sender.start()
     sender.join(timeout=8.0)
@@ -121,11 +124,50 @@ def test_pqcdrop_engine_e2e(tmp_path):
 
     assert len(gonderildi_flag) == 1
     assert gonderildi_flag[0][0] is True  # Success
-    assert len(yakalanan_paketler) >= 4  # PUBKEY, CIPHERTEXT, METADATA, CHUNKS, VERIFY
+    assert gorulen_sas["alici"] == gorulen_sas["gonderici"]
+    paket_turleri = {p.packet_type for p in yakalanan_paketler}
+    assert {"PQC_PUBKEY (ek)", "PQC_SAS_COMMIT", "PQC_SAS_NONCE", "PQC_SAS_VERIFY"}.issubset(paket_turleri)
 
     # Dosya doğrulaması
     alinan_dosya = alici_dizin / "gizli_metin.txt"
     assert alinan_dosya.is_file()
     assert alinan_dosya.read_bytes() == test_veri
     assert aktarim_sonuc["sha256"] == gonderildi_flag[0][2]
+
+
+def test_pqcdrop_engine_sas_reddi_aktarimi_engeller(tmp_path):
+    """SAS doğrulaması reddedildiğinde dosya aktarımı başlamadan iptal edilir."""
+    from pqc.pqcdrop_engine import ReceiveListener, SendTask
+
+    gonderilen_dosya = tmp_path / "gizli.txt"
+    gonderilen_dosya.write_bytes(b"MITM altinda gitmemesi gereken veri")
+
+    alici_dizin = tmp_path / "alici_red"
+    alici_dizin.mkdir()
+
+    listener = ReceiveListener(
+        port=9895,
+        save_dir=str(alici_dizin),
+        on_verify_sas=lambda _kod, _peer: False,
+    )
+    listener.start()
+    time.sleep(0.2)
+
+    sonuclar = []
+    sender = SendTask(
+        file_path=str(gonderilen_dosya),
+        target_ip="127.0.0.1",
+        target_port=listener.port,
+        on_finished=lambda s, m, h: sonuclar.append((s, m, h)),
+        on_verify_sas=lambda _kod, _peer: True,
+    )
+    sender.start()
+    sender.join(timeout=8.0)
+    time.sleep(0.2)
+    listener.stop()
+
+    assert len(sonuclar) == 1
+    assert sonuclar[0][0] is False
+    assert "SAS" in sonuclar[0][1] or "MITM" in sonuclar[0][1]
+    assert not (alici_dizin / "gizli.txt").exists()
 

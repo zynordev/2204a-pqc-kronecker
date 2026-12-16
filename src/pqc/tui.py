@@ -18,6 +18,8 @@
 import curses
 import os
 import socket
+import threading
+from collections import deque
 
 from pqc.discovery import DiscoveryService, PeerInfo
 from pqc.pqcdrop_engine import (
@@ -69,6 +71,9 @@ class AsciiTuiApp:
 
         self.current_sender: SendTask | None = None
         self.recv_listener: ReceiveListener | None = None
+        self._sas_lock = threading.Lock()
+        self._sas_queue: deque[dict] = deque()
+        self._displayed_sas: dict | None = None
 
         # UDP Keşif Servisi
         self.discovery = DiscoveryService(
@@ -101,6 +106,7 @@ class AsciiTuiApp:
             on_status=self._set_status,
             on_file_received=self._on_file_received,
             on_port_bound=self._on_port_bound,
+            on_verify_sas=self._request_sas_verification,
         )
         self.recv_listener.start()
 
@@ -137,6 +143,37 @@ class AsciiTuiApp:
     def _on_file_received(self, fpath: str, size: int, sha256_hash: str):
         fname = os.path.basename(fpath)
         self._set_status(f"'{fname}' ({size // 1024} KB) ALINDI! SHA256: {sha256_hash[:8]}...", "SUCCESS")
+
+    def _request_sas_verification(self, sas_code: str, peer_label: str) -> bool:
+        ev = threading.Event()
+        req = {"code": sas_code, "peer": peer_label, "approved": False, "event": ev}
+        with self._sas_lock:
+            self._sas_queue.append(req)
+        ev.wait(timeout=120.0)
+        with self._sas_lock:
+            if req in self._sas_queue:
+                self._sas_queue.remove(req)
+            if self._displayed_sas is req:
+                self._displayed_sas = None
+        return bool(req["approved"])
+
+    def _draw_sas_modal(self, h: int, w: int, req: dict):
+        box_w = min(64, w - 4)
+        box_y = max(2, h // 2 - 3)
+        box_x = max(2, (w - box_w) // 2)
+        title = " KIMLIK DOGRULAMA (SAS) - MITM KORUMASI "
+        lines = [
+            f"+-{title[: box_w - 4].ljust(box_w - 4, '-')}-+",
+            f"| Karsi Uc      : {req['peer']}"[: box_w - 1].ljust(box_w - 1) + "|",
+            f"| Dogrulama Kodu: [ {req['code']} ]"[: box_w - 1].ljust(box_w - 1) + "|",
+            "| Karsi ekranda AYNI kod gorunuyor mu?"[: box_w - 1].ljust(box_w - 1) + "|",
+            "| [E] Evet, Onayla  |  [H/ESC] Hayir, Reddet (MITM)"[: box_w - 1].ljust(box_w - 1) + "|",
+            "+" + "-" * (box_w - 2) + "+",
+        ]
+        attr = curses.color_pair(1) | curses.A_BOLD
+        for i, line in enumerate(lines):
+            if box_y + i < h - 1:
+                self.stdscr.addstr(box_y + i, box_x, line[: w - box_x - 1], attr)
 
     def run(self):
         while self.running:
@@ -246,22 +283,51 @@ class AsciiTuiApp:
         else:
             self.stdscr.addstr(hex_header_y + 2, split_x + 4, "[ Paket yakalandığında burada hex dökümü belirecektir ]", curses.A_DIM)
 
+        with self._sas_lock:
+            pending_sas = self._sas_queue[0] if self._sas_queue else None
+            self._displayed_sas = pending_sas
+
         # 3. ALT DURUM BARI VE KISAYOLLAR
         self.stdscr.addstr(mid_y_end, 0, "=" * (w - 1))
         stat_color = curses.A_BOLD
-        if self.status_type == "ERROR":
+        if pending_sas is not None:
+            status_text = (
+                f"SAS DOGRULAMA ({pending_sas['peer']}): [ {pending_sas['code']} ] — [E] Onayla / [H] Reddet"
+            )
             stat_color = curses.color_pair(1) | curses.A_BOLD
-        elif self.status_type == "SUCCESS":
-            stat_color = curses.color_pair(2) | curses.A_BOLD
+        else:
+            status_text = self.status_msg
+            if self.status_type == "ERROR":
+                stat_color = curses.color_pair(1) | curses.A_BOLD
+            elif self.status_type == "SUCCESS":
+                stat_color = curses.color_pair(2) | curses.A_BOLD
 
-        self.stdscr.addstr(mid_y_end + 1, 2, f"DURUM: {self.status_msg}"[: w - 4], stat_color)
+        self.stdscr.addstr(mid_y_end + 1, 2, f"DURUM: {status_text}"[: w - 4], stat_color)
 
         keys_bar = " [S] Dosya Gonder | [V] Gorunurluk | [R] Radar Tara | [YUKARI/ASAGI] Paket Sec | [C] Temizle | [Q] Cikis"
         self.stdscr.addstr(mid_y_end + 2, 0, keys_bar[: w - 1], curses.A_STANDOUT)
 
+        if pending_sas is not None:
+            self._draw_sas_modal(h, w, pending_sas)
+
         self.stdscr.refresh()
 
     def handle_input(self, ch: int):
+        with self._sas_lock:
+            active_sas = (
+                self._displayed_sas
+                if self._displayed_sas is not None and self._sas_queue and self._sas_queue[0] is self._displayed_sas
+                else None
+            )
+            if active_sas is not None and ch in (ord("e"), ord("E"), ord("y"), ord("Y"), ord("h"), ord("H"), ord("n"), ord("N"), 27):
+                self._sas_queue.popleft()
+                self._displayed_sas = None
+                active_sas["approved"] = ch in (ord("e"), ord("E"), ord("y"), ord("Y"))
+                active_sas["event"].set()
+                return
+            if self._sas_queue:
+                return
+
         if ch in (ord("q"), ord("Q")):
             self.running = False
         elif ch in (ord("v"), ord("V")):
@@ -362,6 +428,7 @@ class AsciiTuiApp:
                 on_finished=lambda s, m, h: self._set_status(
                     f"{'BASARILI' if s else 'HATA'}: {m}", "SUCCESS" if s else "ERROR"
                 ),
+                on_verify_sas=self._request_sas_verification,
             )
             self.current_sender.start()
 

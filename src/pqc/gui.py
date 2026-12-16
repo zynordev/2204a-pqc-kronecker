@@ -11,8 +11,10 @@ Tasarım Sistemi: VoiceBox Design System (/home/halil/Downloads/voicebox-DESIGN.
 import os
 import socket
 import sys
+import threading
+from collections import deque
 
-from PyQt6.QtCore import QObject, Qt, QThread, pyqtSignal
+from PyQt6.QtCore import QObject, Qt, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
     QApplication,
@@ -67,6 +69,7 @@ class SendWorker(QThread):
     progress_updated = pyqtSignal(int, int, float)
     status_updated = pyqtSignal(str, str)
     send_finished = pyqtSignal(bool, str, str)
+    sas_verification_requested = pyqtSignal(str, str, object)
 
     def __init__(self, file_path: str, target_ip: str, target_port: int = 8765):
         super().__init__()
@@ -74,6 +77,12 @@ class SendWorker(QThread):
         self.target_ip = target_ip
         self.target_port = target_port
         self.task: SendTask | None = None
+
+    def _verify_sas(self, sas_code: str, peer_label: str) -> bool:
+        decision = {"approved": False, "event": threading.Event()}
+        self.sas_verification_requested.emit(sas_code, peer_label, decision)
+        decision["event"].wait(timeout=120.0)
+        return bool(decision["approved"])
 
     def run(self):
         self.task = SendTask(
@@ -84,6 +93,7 @@ class SendWorker(QThread):
             on_progress=lambda a, t, s: self.progress_updated.emit(a, t, s),
             on_status=lambda m, s: self.status_updated.emit(m, s),
             on_finished=lambda s, m, h: self.send_finished.emit(s, m, h),
+            on_verify_sas=self._verify_sas,
         )
         self.task.run()
 
@@ -101,12 +111,19 @@ class ReceiveWorker(QThread):
     status_updated = pyqtSignal(str, str)
     file_received = pyqtSignal(str, int, str)
     port_bound = pyqtSignal(int)
+    sas_verification_requested = pyqtSignal(str, str, object)
 
     def __init__(self, port: int = 8787, save_dir: str = "/home/halil/Downloads"):
         super().__init__()
         self.port = port
         self.save_dir = save_dir
         self.listener: ReceiveListener | None = None
+
+    def _verify_sas(self, sas_code: str, peer_label: str) -> bool:
+        decision = {"approved": False, "event": threading.Event()}
+        self.sas_verification_requested.emit(sas_code, peer_label, decision)
+        decision["event"].wait(timeout=120.0)
+        return bool(decision["approved"])
 
     def run(self):
         self.listener = ReceiveListener(
@@ -117,6 +134,7 @@ class ReceiveWorker(QThread):
             on_status=lambda m, s: self.status_updated.emit(m, s),
             on_file_received=lambda f, b, h: self.file_received.emit(f, b, h),
             on_port_bound=lambda p: self.port_bound.emit(p),
+            on_verify_sas=self._verify_sas,
         )
         self.listener.run()
 
@@ -148,6 +166,8 @@ class VoiceBoxPQCDropWindow(QMainWindow):
         self.packets_history: list[PacketEvent] = []
         self.send_worker: SendWorker | None = None
         self.recv_worker: ReceiveWorker | None = None
+        self._sas_dialog_active = False
+        self._sas_queue: deque[tuple[str, str, dict]] = deque()
 
         # Thread-safe Qt Signal Köprüsü
         self.peer_bridge = PeerBridge()
@@ -815,6 +835,7 @@ class VoiceBoxPQCDropWindow(QMainWindow):
         self.recv_worker.status_updated.connect(self._update_status)
         self.recv_worker.file_received.connect(self._on_file_received)
         self.recv_worker.port_bound.connect(self._on_port_bound)
+        self.recv_worker.sas_verification_requested.connect(self._on_sas_verification_requested)
         self.recv_worker.start()
 
         # 2. Keşif servisini başlat
@@ -922,7 +943,52 @@ class VoiceBoxPQCDropWindow(QMainWindow):
         self.send_worker.progress_updated.connect(self._update_progress)
         self.send_worker.status_updated.connect(self._update_status)
         self.send_worker.send_finished.connect(self._on_send_finished)
+        self.send_worker.sas_verification_requested.connect(self._on_sas_verification_requested)
         self.send_worker.start()
+
+    def _on_sas_verification_requested(self, sas_code: str, peer_label: str, decision: dict):
+        # En fazla 2 bekleyen istek (yerel döngü gönderici+alıcı için yeterli, ağ taşmasını engeller)
+        if len(self._sas_queue) >= 2:
+            decision["approved"] = False
+            decision["event"].set()
+            self._update_status(f"Eşzamanlı SAS isteği ({peer_label}) reddedildi (kuyruk dolu).", "ERROR")
+            return
+
+        self._sas_queue.append((sas_code, peer_label, decision))
+        if not self._sas_dialog_active:
+            self._process_sas_queue()
+
+    def _process_sas_queue(self):
+        if self._sas_dialog_active:
+            return
+        self._sas_dialog_active = True
+        try:
+            while self._sas_queue:
+                sas_code, peer_label, decision = self._sas_queue.popleft()
+                msg_box = QMessageBox(self)
+                msg_box.setIcon(QMessageBox.Icon.Question)
+                msg_box.setWindowTitle("Kimlik Doğrulama (SAS) — MITM Koruması")
+                msg_box.setText(
+                    f"Karşı uç ({peer_label}) ile kuantum el sıkışma tamamlandı.\n\n"
+                    f"Doğrulama Kodu (SAS):  {sas_code}\n\n"
+                    "Karşı cihazın ekranında AYNI 6 haneli kod görünüyor mu?\n"
+                    "Kodlar farklıysa araya giren saldırgan (MITM) olabilir — Hayır'a basın."
+                )
+                msg_box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+                msg_box.setDefaultButton(QMessageBox.StandardButton.No)
+
+                # İş parçacığı zaman aşımından (120 sn) önce pencereyi fail-closed kapat
+                timer = QTimer(msg_box)
+                timer.setSingleShot(True)
+                timer.timeout.connect(msg_box.reject)
+                timer.start(115_000)
+
+                reply = msg_box.exec()
+                timer.stop()
+                decision["approved"] = reply == QMessageBox.StandardButton.Yes
+                decision["event"].set()
+        finally:
+            self._sas_dialog_active = False
 
     def _on_send_finished(self, success: bool, msg: str, sha256_hash: str):
         self.btn_send.setEnabled(True)
