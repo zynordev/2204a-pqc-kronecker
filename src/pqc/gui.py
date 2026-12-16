@@ -13,7 +13,7 @@ import socket
 import sys
 import threading
 
-from PyQt6.QtCore import QObject, Qt, QThread, pyqtSignal
+from PyQt6.QtCore import QObject, Qt, QThread, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
     QApplication,
@@ -165,6 +165,7 @@ class VoiceBoxPQCDropWindow(QMainWindow):
         self.packets_history: list[PacketEvent] = []
         self.send_worker: SendWorker | None = None
         self.recv_worker: ReceiveWorker | None = None
+        self._sas_dialog_active = False
 
         # Thread-safe Qt Signal Köprüsü
         self.peer_bridge = PeerBridge()
@@ -944,18 +945,38 @@ class VoiceBoxPQCDropWindow(QMainWindow):
         self.send_worker.start()
 
     def _on_sas_verification_requested(self, sas_code: str, peer_label: str, decision: dict):
-        reply = QMessageBox.question(
-            self,
-            "Kimlik Doğrulama (SAS) — MITM Koruması",
-            f"Karşı uç ({peer_label}) ile kuantum el sıkışma tamamlandı.\n\n"
-            f"Doğrulama Kodu (SAS):  {sas_code}\n\n"
-            "Karşı cihazın ekranında AYNI 6 haneli kod görünüyor mu?\n"
-            "Kodlar farklıysa araya giren saldırgan (MITM) olabilir — Hayır'a basın.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        decision["approved"] = reply == QMessageBox.StandardButton.Yes
-        decision["event"].set()
+        if self._sas_dialog_active:
+            decision["approved"] = False
+            decision["event"].set()
+            self._update_status(f"Eşzamanlı SAS isteği ({peer_label}) reddedildi (aktif doğrulama sürüyor).", "ERROR")
+            return
+
+        self._sas_dialog_active = True
+        try:
+            msg_box = QMessageBox(self)
+            msg_box.setIcon(QMessageBox.Icon.Question)
+            msg_box.setWindowTitle("Kimlik Doğrulama (SAS) — MITM Koruması")
+            msg_box.setText(
+                f"Karşı uç ({peer_label}) ile kuantum el sıkışma tamamlandı.\n\n"
+                f"Doğrulama Kodu (SAS):  {sas_code}\n\n"
+                "Karşı cihazın ekranında AYNI 6 haneli kod görünüyor mu?\n"
+                "Kodlar farklıysa araya giren saldırgan (MITM) olabilir — Hayır'a basın."
+            )
+            msg_box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            msg_box.setDefaultButton(QMessageBox.StandardButton.No)
+
+            # İş parçacığı zaman aşımından (120 sn) önce pencereyi fail-closed kapat
+            timer = QTimer(msg_box)
+            timer.setSingleShot(True)
+            timer.timeout.connect(msg_box.reject)
+            timer.start(115_000)
+
+            reply = msg_box.exec()
+            timer.stop()
+            decision["approved"] = reply == QMessageBox.StandardButton.Yes
+        finally:
+            self._sas_dialog_active = False
+            decision["event"].set()
 
     def _on_send_finished(self, success: bool, msg: str, sha256_hash: str):
         self.btn_send.setEnabled(True)
