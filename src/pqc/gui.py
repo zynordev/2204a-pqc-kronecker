@@ -11,6 +11,7 @@ Tasarım Sistemi: VoiceBox Design System (/home/halil/Downloads/voicebox-DESIGN.
 import os
 import socket
 import sys
+import threading
 
 from PyQt6.QtCore import QObject, Qt, QThread, pyqtSignal
 from PyQt6.QtGui import QFont
@@ -67,6 +68,7 @@ class SendWorker(QThread):
     progress_updated = pyqtSignal(int, int, float)
     status_updated = pyqtSignal(str, str)
     send_finished = pyqtSignal(bool, str, str)
+    sas_verification_requested = pyqtSignal(str, str, object)
 
     def __init__(self, file_path: str, target_ip: str, target_port: int = 8765):
         super().__init__()
@@ -74,6 +76,12 @@ class SendWorker(QThread):
         self.target_ip = target_ip
         self.target_port = target_port
         self.task: SendTask | None = None
+
+    def _verify_sas(self, sas_code: str, peer_label: str) -> bool:
+        decision = {"approved": False, "event": threading.Event()}
+        self.sas_verification_requested.emit(sas_code, peer_label, decision)
+        decision["event"].wait(timeout=120.0)
+        return bool(decision["approved"])
 
     def run(self):
         self.task = SendTask(
@@ -84,6 +92,7 @@ class SendWorker(QThread):
             on_progress=lambda a, t, s: self.progress_updated.emit(a, t, s),
             on_status=lambda m, s: self.status_updated.emit(m, s),
             on_finished=lambda s, m, h: self.send_finished.emit(s, m, h),
+            on_verify_sas=self._verify_sas,
         )
         self.task.run()
 
@@ -101,12 +110,19 @@ class ReceiveWorker(QThread):
     status_updated = pyqtSignal(str, str)
     file_received = pyqtSignal(str, int, str)
     port_bound = pyqtSignal(int)
+    sas_verification_requested = pyqtSignal(str, str, object)
 
     def __init__(self, port: int = 8787, save_dir: str = "/home/halil/Downloads"):
         super().__init__()
         self.port = port
         self.save_dir = save_dir
         self.listener: ReceiveListener | None = None
+
+    def _verify_sas(self, sas_code: str, peer_label: str) -> bool:
+        decision = {"approved": False, "event": threading.Event()}
+        self.sas_verification_requested.emit(sas_code, peer_label, decision)
+        decision["event"].wait(timeout=120.0)
+        return bool(decision["approved"])
 
     def run(self):
         self.listener = ReceiveListener(
@@ -117,6 +133,7 @@ class ReceiveWorker(QThread):
             on_status=lambda m, s: self.status_updated.emit(m, s),
             on_file_received=lambda f, b, h: self.file_received.emit(f, b, h),
             on_port_bound=lambda p: self.port_bound.emit(p),
+            on_verify_sas=self._verify_sas,
         )
         self.listener.run()
 
@@ -815,6 +832,7 @@ class VoiceBoxPQCDropWindow(QMainWindow):
         self.recv_worker.status_updated.connect(self._update_status)
         self.recv_worker.file_received.connect(self._on_file_received)
         self.recv_worker.port_bound.connect(self._on_port_bound)
+        self.recv_worker.sas_verification_requested.connect(self._on_sas_verification_requested)
         self.recv_worker.start()
 
         # 2. Keşif servisini başlat
@@ -922,7 +940,22 @@ class VoiceBoxPQCDropWindow(QMainWindow):
         self.send_worker.progress_updated.connect(self._update_progress)
         self.send_worker.status_updated.connect(self._update_status)
         self.send_worker.send_finished.connect(self._on_send_finished)
+        self.send_worker.sas_verification_requested.connect(self._on_sas_verification_requested)
         self.send_worker.start()
+
+    def _on_sas_verification_requested(self, sas_code: str, peer_label: str, decision: dict):
+        reply = QMessageBox.question(
+            self,
+            "Kimlik Doğrulama (SAS) — MITM Koruması",
+            f"Karşı uç ({peer_label}) ile kuantum el sıkışma tamamlandı.\n\n"
+            f"Doğrulama Kodu (SAS):  {sas_code}\n\n"
+            "Karşı cihazın ekranında AYNI 6 haneli kod görünüyor mu?\n"
+            "Kodlar farklıysa araya giren saldırgan (MITM) olabilir — Hayır'a basın.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        decision["approved"] = reply == QMessageBox.StandardButton.Yes
+        decision["event"].set()
 
     def _on_send_finished(self, success: bool, msg: str, sha256_hash: str):
         self.btn_send.setEnabled(True)

@@ -13,12 +13,15 @@ Kullanım:
 
 import argparse
 import hashlib
+import hmac
 import json
 import pathlib
+import secrets
 import socket
 import struct
 import sys
 import time
+from collections.abc import Callable
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
@@ -34,6 +37,46 @@ CHUNK_BOYUTU = 64 * 1024  # 64 KB
 VARSAYILAN_PORT = 8787
 VARSAYILAN_MOTOR = "isaretli24-bayt-negmod"
 VARSAYILAN_PARAM = "ML-KEM-768"
+SAS_ETIKET = b"PQC-Drop SAS v1"
+SAS_ONAY = b"SAS_OK"
+SAS_RED = b"SAS_REJECT"
+
+
+class KimlikDogrulamaHatasi(Exception):
+    """Taahhüt uyuşmazlığı veya SAS reddi durumunda yükseltilir (olası MITM)."""
+
+
+def sas_kodu_hesapla(ek: bytes, c: bytes, n_r: bytes) -> str:
+    """El sıkışma dökümünden (ek, c, N_R) 6 haneli kısa doğrulama kodu (SAS) türetir."""
+    ozet = hashlib.sha256(SAS_ETIKET + ek + c + n_r).digest()
+    return f"{int.from_bytes(ozet[:4], 'big') % 10**6:06d}"
+
+
+def sas_bicimle(kod: str) -> str:
+    """6 haneli SAS kodunu okunabilir biçime çevirir (ör. '376 850')."""
+    return f"{kod[:3]} {kod[3:]}" if len(kod) == 6 else kod
+
+
+def _sas_karar_degistir(sock: socket.socket, yerel_onay: bool) -> None:
+    """Yerel SAS onay kararını karşı uca bildirir ve karşı ucun onayını doğrular."""
+    if not yerel_onay:
+        try:
+            send_bytes(sock, SAS_RED)
+        except OSError:
+            pass
+        raise KimlikDogrulamaHatasi("SAS doğrulaması reddedildi (olası MITM saldırısı).")
+
+    send_bytes(sock, SAS_ONAY)
+    karsi_karar = recv_bytes(sock)
+    if karsi_karar != SAS_ONAY:
+        raise KimlikDogrulamaHatasi("Karşı taraf SAS doğrulamasını reddetti (olası MITM saldırısı).")
+
+
+def _cli_sas_onay(sas_kodu: str) -> bool:
+    """Komut satırında kullanıcıdan 6 haneli SAS kodu için görsel onay alır."""
+    print(f"🔐 Kimlik Doğrulama Kodu (SAS): {sas_bicimle(sas_kodu)}")
+    cevap = input("   Karşı cihazdaki kod ile AYNI mı? [e/H]: ").strip().lower()
+    return cevap in ("e", "evet", "y", "yes")
 
 
 def send_bytes(sock: socket.socket, veri: bytes) -> None:
@@ -61,12 +104,16 @@ def recv_bytes(sock: socket.socket) -> bytes:
     return recv_exact(sock, uzunluk)
 
 
-def anahtar_turet(paylasilan_sir: bytes) -> bytes:
-    """HKDF-SHA256 ile AES-256 anahtarı türetir."""
+def anahtar_turet(paylasilan_sir: bytes, dokum: bytes | None = None) -> bytes:
+    """HKDF-SHA256 ile AES-256 anahtarı türetir (döküm verilirse el sıkışmaya bağlar)."""
+    if dokum is not None:
+        salt = hashlib.sha256(b"pqc-drop-v2-salt" + dokum).digest()
+    else:
+        salt = b"pqc-drop-v1-salt"
     hkdf = HKDF(
         algorithm=hashes.SHA256(),
         length=32,
-        salt=b"pqc-drop-v1-salt",
+        salt=salt,
         info=b"pqc-drop-aes-256-gcm-key",
     )
     return hkdf.derive(paylasilan_sir)
@@ -80,34 +127,57 @@ def nonce_uret(chunk_idx: int) -> bytes:
 # --- El Sıkışma (PQC Handshake) ---
 
 
-def el_sikis_alici(sock: socket.socket, p: Parametre, motor_adi: str) -> tuple[bytes, float]:
-    """Alıcı tarafı: ek üretir -> gönderir -> c alır -> decaps ile K türetir."""
+def el_sikis_alici(
+    sock: socket.socket,
+    p: Parametre,
+    motor_adi: str,
+    onay_cb: Callable[[str], bool] | None = None,
+) -> tuple[bytes, float, str]:
+    """Alıcı tarafı: taahhütlü SAS (ZRTP/Bluetooth tarzı) ile ML-KEM el sıkışması."""
     pke = KroneckerPKE(VARYANT[motor_adi])
     t0 = time.perf_counter()
     ek, dk = mlkem.keygen(p, pke=pke)
     t_keygen = (time.perf_counter() - t0) * 1000
 
-    # 1. ek gönder
+    n_r = secrets.token_bytes(32)
+    taahhut = hashlib.sha256(n_r).digest()
+
+    # 1. ek ve taahhüt (SHA-256(N_R)) gönder
     send_bytes(sock, ek)
+    send_bytes(sock, taahhut)
 
     # 2. c al
     c = recv_bytes(sock)
 
-    # 3. K decaps
+    # 3. N_R açıkla (yalnızca c alındıktan sonra — ön hesaplama saldırısını önler)
+    send_bytes(sock, n_r)
+
+    # 4. K decaps
     t0 = time.perf_counter()
     K = mlkem.decaps(dk, c, p, pke=pke)
     t_decaps = (time.perf_counter() - t0) * 1000
 
-    aes_anahtar = anahtar_turet(K)
-    return aes_anahtar, t_keygen + t_decaps
+    # 5. Kısa doğrulama kodu (SAS) ve karşılıklı onay
+    sas = sas_kodu_hesapla(ek, c, n_r)
+    yerel_onay = True if onay_cb is None else bool(onay_cb(sas))
+    _sas_karar_degistir(sock, yerel_onay)
+
+    aes_anahtar = anahtar_turet(K, ek + c + n_r)
+    return aes_anahtar, t_keygen + t_decaps, sas
 
 
-def el_sikis_gonderici(sock: socket.socket, p: Parametre, motor_adi: str) -> tuple[bytes, float]:
-    """Gönderici tarafı: ek alır -> encaps ile (K, c) üretir -> c gönderir."""
+def el_sikis_gonderici(
+    sock: socket.socket,
+    p: Parametre,
+    motor_adi: str,
+    onay_cb: Callable[[str], bool] | None = None,
+) -> tuple[bytes, float, str]:
+    """Gönderici tarafı: taahhüt doğrulamalı SAS ile ML-KEM el sıkışması."""
     pke = KroneckerPKE(VARYANT[motor_adi])
 
-    # 1. ek al
+    # 1. ek ve taahhüt al
     ek = recv_bytes(sock)
+    taahhut = recv_bytes(sock)
 
     # 2. encaps
     t0 = time.perf_counter()
@@ -117,8 +187,22 @@ def el_sikis_gonderici(sock: socket.socket, p: Parametre, motor_adi: str) -> tup
     # 3. c gönder
     send_bytes(sock, c)
 
-    aes_anahtar = anahtar_turet(K)
-    return aes_anahtar, t_encaps
+    # 4. N_R al ve taahhüdü doğrula
+    n_r = recv_bytes(sock)
+    if len(taahhut) != 32 or len(n_r) != 32 or not hmac.compare_digest(hashlib.sha256(n_r).digest(), taahhut):
+        try:
+            send_bytes(sock, SAS_RED)
+        except OSError:
+            pass
+        raise KimlikDogrulamaHatasi("Taahhüt doğrulaması başarısız (olası MITM saldırısı).")
+
+    # 5. Kısa doğrulama kodu (SAS) ve karşılıklı onay
+    sas = sas_kodu_hesapla(ek, c, n_r)
+    yerel_onay = True if onay_cb is None else bool(onay_cb(sas))
+    _sas_karar_degistir(sock, yerel_onay)
+
+    aes_anahtar = anahtar_turet(K, ek + c + n_r)
+    return aes_anahtar, t_encaps, sas
 
 
 # --- Dosya Gönderici / Alıcı Fonksiyonları ---
@@ -130,6 +214,8 @@ def dosya_gonder(
     port: int = VARSAYILAN_PORT,
     param_adi: str = VARSAYILAN_PARAM,
     motor_adi: str = VARSAYILAN_MOTOR,
+    onay_cb: Callable[[str], bool] | None = None,
+    otomatik_onay: bool = False,
 ) -> None:
     yol = pathlib.Path(dosya_yolu)
     if not yol.is_file():
@@ -162,12 +248,16 @@ def dosya_gonder(
         sock.connect((alici_ip, port))
         print("✓ TCP bağlantısı kuruldu.")
 
-        # Kuantum El Sıkışma
-        print("🤝 Kuantum el sıkışma başlatılıyor (ML-KEM Kronecker)...")
+        # Kuantum El Sıkışma + SAS Kimlik Doğrulaması
+        print("🤝 Kuantum el sıkışma başlatılıyor (ML-KEM Kronecker + SAS)...")
         t0_hs = time.perf_counter()
-        aes_anahtar, t_islem = el_sikis_gonderici(sock, p, motor_adi)
+        cb = None if otomatik_onay else (onay_cb or _cli_sas_onay)
+        aes_anahtar, t_islem, sas_kodu = el_sikis_gonderici(sock, p, motor_adi, onay_cb=cb)
         t_toplam_hs = (time.perf_counter() - t0_hs) * 1000
-        print(f"✓ Oturum anahtarı kuruldu (KEM işlem: {t_islem:.2f} ms, Ağ dahil: {t_toplam_hs:.2f} ms)")
+        print(
+            f"✓ Oturum anahtarı ve kimlik doğrulandı — SAS: {sas_bicimle(sas_kodu)} "
+            f"(KEM işlem: {t_islem:.2f} ms, Ağ dahil: {t_toplam_hs:.2f} ms)"
+        )
 
         aes = AESGCM(aes_anahtar)
 
@@ -225,6 +315,8 @@ def dosya_al(
     kayit_dizini: str = ".",
     param_adi: str = VARSAYILAN_PARAM,
     motor_adi: str = VARSAYILAN_MOTOR,
+    onay_cb: Callable[[str], bool] | None = None,
+    otomatik_onay: bool = False,
 ) -> None:
     hedef_klasor = pathlib.Path(kayit_dizini)
     hedef_klasor.mkdir(parents=True, exist_ok=True)
@@ -247,12 +339,16 @@ def dosya_al(
         sock, istemci_addr = sunucu.accept()
         print(f"\n🔌 Bağlantı kabul edildi: {istemci_addr[0]}:{istemci_addr[1]}")
 
-        # Kuantum El Sıkışma
-        print("🤝 Kuantum el sıkışma başlatılıyor...")
+        # Kuantum El Sıkışma + SAS Kimlik Doğrulaması
+        print("🤝 Kuantum el sıkışma başlatılıyor (ML-KEM Kronecker + SAS)...")
         t0_hs = time.perf_counter()
-        aes_anahtar, t_islem = el_sikis_alici(sock, p, motor_adi)
+        cb = None if otomatik_onay else (onay_cb or _cli_sas_onay)
+        aes_anahtar, t_islem, sas_kodu = el_sikis_alici(sock, p, motor_adi, onay_cb=cb)
         t_toplam_hs = (time.perf_counter() - t0_hs) * 1000
-        print(f"✓ Oturum anahtarı kuruldu (KEM işlem: {t_islem:.2f} ms, Ağ dahil: {t_toplam_hs:.2f} ms)")
+        print(
+            f"✓ Oturum anahtarı ve kimlik doğrulandı — SAS: {sas_bicimle(sas_kodu)} "
+            f"(KEM işlem: {t_islem:.2f} ms, Ağ dahil: {t_toplam_hs:.2f} ms)"
+        )
 
         aes = AESGCM(aes_anahtar)
 
@@ -340,6 +436,7 @@ def main():
     p_alici.add_argument("--hedef-dizin", default=".", help="Kaydedilecek dizin (varsayılan: aktif dizin)")
     p_alici.add_argument("--param", default=VARSAYILAN_PARAM, choices=list(PARAMETRELER.keys()))
     p_alici.add_argument("--motor", default=VARSAYILAN_MOTOR, choices=list(VARYANT.keys()))
+    p_alici.add_argument("--otomatik-onay", action="store_true", help="SAS doğrulamasını etkileşimsiz onayla")
 
     # Gönderici
     p_gonder = alt.add_parser("gonder", help="Dosya göndermek için bağlan")
@@ -348,13 +445,14 @@ def main():
     p_gonder.add_argument("--port", type=int, default=VARSAYILAN_PORT, help="Alıcı portu (varsayılan: 8765)")
     p_gonder.add_argument("--param", default=VARSAYILAN_PARAM, choices=list(PARAMETRELER.keys()))
     p_gonder.add_argument("--motor", default=VARSAYILAN_MOTOR, choices=list(VARYANT.keys()))
+    p_gonder.add_argument("--otomatik-onay", action="store_true", help="SAS doğrulamasını etkileşimsiz onayla")
 
     args = parser.parse_args()
 
     if args.mod == "alici":
-        dosya_al(args.port, args.hedef_dizin, args.param, args.motor)
+        dosya_al(args.port, args.hedef_dizin, args.param, args.motor, otomatik_onay=args.otomatik_onay)
     elif args.mod == "gonder":
-        dosya_gonder(args.dosya, args.ip, args.port, args.param, args.motor)
+        dosya_gonder(args.dosya, args.ip, args.port, args.param, args.motor, otomatik_onay=args.otomatik_onay)
 
 
 if __name__ == "__main__":

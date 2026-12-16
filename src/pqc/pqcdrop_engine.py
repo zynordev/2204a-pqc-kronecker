@@ -8,10 +8,12 @@
 """
 
 import hashlib
+import hmac
 import json
 import math
 import os
 import pathlib
+import secrets
 import socket
 import threading
 import time
@@ -22,11 +24,17 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from pqc.parametreler import PARAMETRELER, Parametre
 from pqc.pqcdrop import (
     CHUNK_BOYUTU,
+    SAS_ONAY,
+    SAS_RED,
     VARSAYILAN_MOTOR,
     VARSAYILAN_PARAM,
     VARSAYILAN_PORT,
+    KimlikDogrulamaHatasi,
+    anahtar_turet,
     nonce_uret,
     recv_bytes,
+    sas_bicimle,
+    sas_kodu_hesapla,
     send_bytes,
 )
 
@@ -104,6 +112,7 @@ class SendTask(threading.Thread):
         on_progress: Callable[[int, int, float], None] | None = None,
         on_status: Callable[[str, str], None] | None = None,
         on_finished: Callable[[bool, str, str], None] | None = None,
+        on_verify_sas: Callable[[str, str], bool] | None = None,
     ):
         super().__init__(daemon=True, name="PQC-SendTask")
         self.file_path = file_path
@@ -115,6 +124,7 @@ class SendTask(threading.Thread):
         self.on_progress = on_progress
         self.on_status = on_status
         self.on_finished = on_finished
+        self.on_verify_sas = on_verify_sas
         self.is_cancelled = False
 
     def cancel(self):
@@ -151,25 +161,36 @@ class SendTask(threading.Thread):
             if self.on_status:
                 self.on_status("ML-KEM Kuantum El Sıkışması başlatıldı...", "INFO")
 
-            # 1. Alıcıdan ek (Açık Anahtar) al
+            # 1. Alıcıdan ek (Açık Anahtar) ve taahhüt (SHA-256(N_R)) al
             ek = recv_bytes(sock)
             if self.on_packet:
                 self.on_packet(
-                    PacketEvent("PQC_PUBKEY (ek)", "ALINDI", len(ek), ek, f"ML-KEM-768 Açık Anahtarı ({len(ek)} B)")
+                    PacketEvent("PQC_PUBKEY (ek)", "ALINDI", len(ek), ek, f"{p.ad} Açık Anahtarı ({len(ek)} B)")
+                )
+
+            taahhut = recv_bytes(sock)
+            if self.on_packet:
+                self.on_packet(
+                    PacketEvent(
+                        "PQC_SAS_COMMIT",
+                        "ALINDI",
+                        len(taahhut),
+                        taahhut,
+                        f"SAS Taahhüt Özeti SHA-256(N_R) ({len(taahhut)} B)",
+                    )
                 )
 
             # 2. Gönderici encaps yapar (K, c üretir)
             from pqc import mlkem
             from pqc.kpke_kronecker import KroneckerPKE
             from pqc.kronecker import VARYANT
-            from pqc.pqcdrop import anahtar_turet
 
             pke = KroneckerPKE(VARYANT[self.engine_name])
             t0 = time.perf_counter()
             K, c = mlkem.encaps(ek, p, pke=pke)
             t_encaps = (time.perf_counter() - t0) * 1000
 
-            # c gönder
+            # 3. c gönder
             send_bytes(sock, c)
             if self.on_packet:
                 self.on_packet(
@@ -182,7 +203,66 @@ class SendTask(threading.Thread):
                     )
                 )
 
-            aes_anahtar = anahtar_turet(K)
+            # 4. N_R al ve taahhüdü doğrula
+            n_r = recv_bytes(sock)
+            if self.on_packet:
+                self.on_packet(
+                    PacketEvent("PQC_SAS_NONCE", "ALINDI", len(n_r), n_r, f"Alıcı Rastgele Değeri N_R ({len(n_r)} B)")
+                )
+
+            if len(taahhut) != 32 or len(n_r) != 32 or not hmac.compare_digest(hashlib.sha256(n_r).digest(), taahhut):
+                try:
+                    send_bytes(sock, SAS_RED)
+                except OSError:
+                    pass
+                raise KimlikDogrulamaHatasi("Taahhüt doğrulaması başarısız (olası MITM saldırısı).")
+
+            # 5. Kısa Doğrulama Kodu (SAS) görsel onayı
+            sas_kodu = sas_kodu_hesapla(ek, c, n_r)
+            sas_gosterim = sas_bicimle(sas_kodu)
+            if self.on_status:
+                self.on_status(f"Kimlik Doğrulama Kodu (SAS): {sas_gosterim} — onay bekleniyor...", "INFO")
+
+            sock.settimeout(120.0)
+            yerel_onay = True
+            if self.on_verify_sas is not None:
+                yerel_onay = bool(self.on_verify_sas(sas_gosterim, f"{self.target_ip}:{self.target_port}"))
+
+            if not yerel_onay:
+                try:
+                    send_bytes(sock, SAS_RED)
+                except OSError:
+                    pass
+                if self.on_packet:
+                    self.on_packet(
+                        PacketEvent(
+                            "PQC_SAS_VERIFY",
+                            "GÖNDERİLDİ",
+                            len(SAS_RED),
+                            SAS_RED,
+                            f"SAS ({sas_gosterim}) REDDEDİLDİ — Olası MITM!",
+                        )
+                    )
+                raise KimlikDogrulamaHatasi("SAS doğrulaması reddedildi (olası MITM saldırısı).")
+
+            send_bytes(sock, SAS_ONAY)
+            karsi_karar = recv_bytes(sock)
+            sock.settimeout(15.0)
+            if karsi_karar != SAS_ONAY:
+                raise KimlikDogrulamaHatasi("Karşı taraf SAS doğrulamasını reddetti (olası MITM saldırısı).")
+
+            if self.on_packet:
+                self.on_packet(
+                    PacketEvent(
+                        "PQC_SAS_VERIFY",
+                        "ALINDI",
+                        len(SAS_ONAY),
+                        SAS_ONAY,
+                        f"SAS ({sas_gosterim}) Karşılıklı Doğrulandı (MITM Koruması Aktif)",
+                    )
+                )
+
+            aes_anahtar = anahtar_turet(K, ek + c + n_r)
             aes = AESGCM(aes_anahtar)
 
             # Metadata gönder
@@ -287,6 +367,7 @@ class ReceiveListener(threading.Thread):
         on_status: Callable[[str, str], None] | None = None,
         on_file_received: Callable[[str, int, str], None] | None = None,
         on_port_bound: Callable[[int], None] | None = None,
+        on_verify_sas: Callable[[str, str], bool] | None = None,
     ):
         super().__init__(daemon=True, name="PQC-ReceiveListener")
         self.port = port
@@ -298,6 +379,7 @@ class ReceiveListener(threading.Thread):
         self.on_status = on_status
         self.on_file_received = on_file_received
         self.on_port_bound = on_port_bound
+        self.on_verify_sas = on_verify_sas
         self.running = False
         self._server_sock: socket.socket | None = None
 
@@ -367,20 +449,33 @@ class ReceiveListener(threading.Thread):
             if self.on_status:
                 self.on_status(f"Bağlantı kabul edildi: {addr[0]} (El sıkışma başlıyor...)", "INFO")
 
-            # 1. Alıcı Keygen (ek, dk)
+            # 1. Alıcı Keygen (ek, dk) ve SAS taahhüdü
             from pqc import mlkem
             from pqc.kpke_kronecker import KroneckerPKE
             from pqc.kronecker import VARYANT
-            from pqc.pqcdrop import anahtar_turet
 
             pke = KroneckerPKE(VARYANT[self.engine_name])
             ek, dk = mlkem.keygen(p, pke=pke)
+            n_r = secrets.token_bytes(32)
+            taahhut = hashlib.sha256(n_r).digest()
 
-            # 2. ek gönder
+            # 2. ek ve taahhüt gönder
             send_bytes(conn, ek)
             if self.on_packet:
                 self.on_packet(
                     PacketEvent("PQC_PUBKEY (ek)", "GÖNDERİLDİ", len(ek), ek, f"Açık Anahtar ({len(ek)} B)")
+                )
+
+            send_bytes(conn, taahhut)
+            if self.on_packet:
+                self.on_packet(
+                    PacketEvent(
+                        "PQC_SAS_COMMIT",
+                        "GÖNDERİLDİ",
+                        len(taahhut),
+                        taahhut,
+                        f"SAS Taahhüt Özeti SHA-256(N_R) ({len(taahhut)} B)",
+                    )
                 )
 
             # 3. c al
@@ -390,10 +485,61 @@ class ReceiveListener(threading.Thread):
                     PacketEvent("PQC_CIPHERTEXT (c)", "ALINDI", len(c), c, f"Şifreli Kapsül ({len(c)} B)")
                 )
 
-            # 4. K decaps
+            # 4. N_R açıkla (c alındıktan sonra) ve K decaps
+            send_bytes(conn, n_r)
+            if self.on_packet:
+                self.on_packet(
+                    PacketEvent("PQC_SAS_NONCE", "GÖNDERİLDİ", len(n_r), n_r, f"Rastgele Değer N_R ({len(n_r)} B)")
+                )
+
             K = mlkem.decaps(dk, c, p, pke=pke)
 
-            aes_anahtar = anahtar_turet(K)
+            # 5. Kısa Doğrulama Kodu (SAS) görsel onayı
+            sas_kodu = sas_kodu_hesapla(ek, c, n_r)
+            sas_gosterim = sas_bicimle(sas_kodu)
+            if self.on_status:
+                self.on_status(f"Kimlik Doğrulama Kodu (SAS): {sas_gosterim} — onay bekleniyor...", "INFO")
+
+            conn.settimeout(120.0)
+            yerel_onay = True
+            if self.on_verify_sas is not None:
+                yerel_onay = bool(self.on_verify_sas(sas_gosterim, f"{addr[0]}:{addr[1]}"))
+
+            if not yerel_onay:
+                try:
+                    send_bytes(conn, SAS_RED)
+                except OSError:
+                    pass
+                if self.on_packet:
+                    self.on_packet(
+                        PacketEvent(
+                            "PQC_SAS_VERIFY",
+                            "GÖNDERİLDİ",
+                            len(SAS_RED),
+                            SAS_RED,
+                            f"SAS ({sas_gosterim}) REDDEDİLDİ — Olası MITM!",
+                        )
+                    )
+                raise KimlikDogrulamaHatasi("SAS doğrulaması reddedildi (olası MITM saldırısı).")
+
+            send_bytes(conn, SAS_ONAY)
+            karsi_karar = recv_bytes(conn)
+            conn.settimeout(15.0)
+            if karsi_karar != SAS_ONAY:
+                raise KimlikDogrulamaHatasi("Karşı taraf SAS doğrulamasını reddetti (olası MITM saldırısı).")
+
+            if self.on_packet:
+                self.on_packet(
+                    PacketEvent(
+                        "PQC_SAS_VERIFY",
+                        "ALINDI",
+                        len(SAS_ONAY),
+                        SAS_ONAY,
+                        f"SAS ({sas_gosterim}) Karşılıklı Doğrulandı (MITM Koruması Aktif)",
+                    )
+                )
+
+            aes_anahtar = anahtar_turet(K, ek + c + n_r)
             aes = AESGCM(aes_anahtar)
 
             # 5. Metadata al
