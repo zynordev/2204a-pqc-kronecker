@@ -91,6 +91,12 @@ def _cli_sas_onay(sas_kodu: str) -> bool:
     return cevap in ("e", "evet", "y", "yes")
 
 
+def _cli_otomatik_sas_onay(sas_kodu: str) -> bool:
+    """--otomatik-onay modunda karşı tarafın karşılaştırabilmesi için SAS kodunu hemen yazdırır."""
+    print(f"🔐 Kimlik Doğrulama Kodu (SAS): {sas_bicimle(sas_kodu)} (otomatik onay)", flush=True)
+    return True
+
+
 def send_bytes(sock: socket.socket, veri: bytes) -> None:
     """4 baytlık uzunluk öneki ile güvenli veri gönderimi."""
     sock.sendall(struct.pack(">I", len(veri)) + veri)
@@ -263,7 +269,7 @@ def dosya_gonder(
         # Kuantum El Sıkışma + SAS Kimlik Doğrulaması
         print("🤝 Kuantum el sıkışma başlatılıyor (ML-KEM Kronecker + SAS)...")
         t0_hs = time.perf_counter()
-        cb = None if otomatik_onay else (onay_cb or _cli_sas_onay)
+        cb = _cli_otomatik_sas_onay if otomatik_onay else (onay_cb or _cli_sas_onay)
         aes_anahtar, t_islem, sas_kodu = el_sikis_gonderici(sock, p, motor_adi, onay_cb=cb)
         t_toplam_hs = (time.perf_counter() - t0_hs) * 1000
         print(
@@ -354,7 +360,7 @@ def dosya_al(
         # Kuantum El Sıkışma + SAS Kimlik Doğrulaması
         print("🤝 Kuantum el sıkışma başlatılıyor (ML-KEM Kronecker + SAS)...")
         t0_hs = time.perf_counter()
-        cb = None if otomatik_onay else (onay_cb or _cli_sas_onay)
+        cb = _cli_otomatik_sas_onay if otomatik_onay else (onay_cb or _cli_sas_onay)
         aes_anahtar, t_islem, sas_kodu = el_sikis_alici(sock, p, motor_adi, onay_cb=cb)
         t_toplam_hs = (time.perf_counter() - t0_hs) * 1000
         print(
