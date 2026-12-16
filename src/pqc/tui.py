@@ -149,7 +149,6 @@ class AsciiTuiApp:
         req = {"code": sas_code, "peer": peer_label, "approved": False, "event": ev}
         with self._sas_lock:
             self._sas_queue.append(req)
-        self._set_status(f"SAS DOGRULAMA ({peer_label}): [ {sas_code} ] — [E] Onayla / [H] Reddet", "INFO")
         ev.wait(timeout=120.0)
         with self._sas_lock:
             if req in self._sas_queue:
